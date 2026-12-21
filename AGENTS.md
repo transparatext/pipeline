@@ -23,7 +23,8 @@ order, and when to stop and ask.
 - **Every model run is logged** (model ID, prompt version, input checksum, output, cost) in the data folder's `runs/`,
   and its cost is appended to `reports/costs.csv` (`pipeline.llm` does both). Model calls go through OpenRouter.
 - **Ask before spending.** Say the cost per item and at full scale before any model run; a run over $5 needs the
-  project lead's OK (David Kretz). Start with a sample of 20 to 50 items.
+  OK of whoever pays for the key: for now each movement lead has their own key (for German, David Kretz). Start with
+  a sample of 20 to 50 items.
 - **Every run says what it is:** a runnable script runs `with announce(__doc__): main()` (`pipeline.runinfo`) first
   thing under `if __name__ == "__main__":` (a test enforces it).
 - **Long runs check their first 10% before the rest** (`pipeline.pilot`, thresholds fixed before the run), print

@@ -22,7 +22,7 @@ that folder through one setting:
 ```
 # .env in this folder (never committed)
 TRANSPARATEXT_DATA=~/Transparatext/movement-italian   # the movement's data repository
-OPENROUTER_API_KEY=...                         # model calls (a key with a monthly cap, from the project lead)
+OPENROUTER_API_KEY=...                         # model calls: the movement's own key, with a monthly cap
 TRANSPARATEXT_CONTACT=you@university.edu      # sent to libraries with every request (polite harvesting)
 ```
 
@@ -53,7 +53,7 @@ uv run pytest            # tests that need the German data are skipped here
 
 - `D` numbers in comments (D57, D66 …) refer to the project's decision log, kept with the German data for now.
 - Model calls go through [OpenRouter](https://openrouter.ai); every run logs its model, prompt version, input checksum
-  and cost.
+  and cost. For now each movement pays for its own model calls, with its own key.
 - Contact: David Kretz (project lead), david.kretz@yale.edu.
 
 ## Licence

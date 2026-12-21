@@ -21,9 +21,9 @@ is our own research, and never holds up the atlas.
 
 | You (movement lead) | Your AI assistant | David Kretz (project lead) |
 |---|---|---|
-| Decide the movement's scope: languages, period, what counts as a translation | Sets up the tools and the folders | Creates your data repository and your model key |
+| Decide the movement's scope: languages, period, what counts as a translation | Sets up the tools and the folders | Creates your data repository and adds you to it |
 | Name the catalogues and libraries that matter | Finds out what each catalogue and library offers, and builds the scripts | Reviews changes to the shared code |
-| Judge the samples after each step | Runs the steps, draws the samples, keeps the logs | Agrees runs over $5 and decisions that affect every movement |
+| Judge the samples after each step | Runs the steps, draws the samples, keeps the logs | Agrees decisions that affect every movement |
 | Decide inside the movement, and write it down | Keeps the handoff notes, the decision log and the to-do list | Monthly call across movements |
 
 A research assistant can fill the sample sheets with you. They need no accounts, only the sheet and the scans.
@@ -35,8 +35,10 @@ A research assistant can fill the sample sheets with you. They need no accounts,
   adds you to it.
 - An **AI coding assistant** that can run commands on your computer, e.g. Claude Code
   (https://code.claude.com/docs). It needs a paid plan of its own.
-- A **model key** for OpenRouter, from David, with a monthly cap. It pays for the cheap model calls inside the
-  pipeline (detection costs well under a cent a book).
+- Your own **model key** for OpenRouter (https://openrouter.ai), with a monthly limit you set. It pays for the cheap
+  model calls inside the pipeline (detection costs well under a cent a book; for comparison, the whole German case
+  has cost about $85 so far). Until the project has funding of its own, each movement pays for its own model calls;
+  your assistant can walk you through making the key.
 
 ## How to start
 
@@ -73,7 +75,7 @@ and a **charter**: scope, sources, team, monthly budget, and who decides what.
 ## The habits your assistant will keep
 
 - It never changes the original catalogue exports (`data/raw/`), and writes down where each came from.
-- It tells you what a model run will cost before it starts, tries 20 to 50 items first, and asks David before any run
+- It tells you what a model run will cost before it starts, tries 20 to 50 items first, and asks you before any run
   over $5.
 - Every model judgement carries a quote from the page that the code checks.
 - At the end of each session it updates `HANDOFF.md` (where things stand), `TODO.md` and `DECISIONS.md`, and saves

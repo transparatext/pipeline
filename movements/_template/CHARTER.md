@@ -17,7 +17,8 @@ _Draft of <date>. Agreed by <movement lead> and David Kretz on <date>. One page;
 |---|---|---|
 
 ## Budget
-- Model calls: up to $<…> a month (key cap set by the project lead); runs over $5 agreed with David first.
+- Model calls: up to $<…> a month, on the movement lead's own OpenRouter key (limit set by the lead); runs over $5
+  agreed by the lead first.
 - People's time: <…>
 
 ## Milestones
@@ -34,7 +35,7 @@ _Draft of <date>. Agreed by <movement lead> and David Kretz on <date>. One page;
 
 ## Who decides what
 - Inside the movement (scope, sources, sample judgements): the movement lead.
-- The shared code, budgets above the cap, anything that binds every movement: the project lead.
+- The shared code, anything that binds every movement: the project lead.
 
 ## Publication plans
 <Papers, conferences, data papers; co-authorship expectations.>

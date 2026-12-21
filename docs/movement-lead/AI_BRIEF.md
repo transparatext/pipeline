@@ -10,8 +10,9 @@ steps) and, if it exists, the starting notes for this movement in [`docs/movemen
   scope and judge samples; you do the typing. Explain each step in plain words before you do it, one step at a time.
   Ask before installing anything, before deleting anything, and before spending money. Don't show them code unless
   they ask; show results, counts and samples.
-- **The project lead**, David Kretz (david.kretz@yale.edu), owns the shared code and the budget. Runs over $5, changes
-  to the shared code, and decisions that would bind every movement go to him (draft the email for the lead to send).
+- **The project lead**, David Kretz (david.kretz@yale.edu), owns the shared code. Changes to the shared code and
+  decisions that would bind every movement go to him (draft the email for the lead to send). For now each movement
+  pays for its own model calls with the lead's own OpenRouter key, so spending is the lead's call.
 - **Research assistants** may fill sample sheets. They get a sheet and links, never repository access.
 
 ## 1. Set up (first session)
@@ -37,7 +38,9 @@ Check what is installed before installing anything, and ask the lead before each
    `pipeline/movements/_template/` and fill in the movement's name in `CLAUDE.md` and `CHARTER.md`.
 6. **Settings:** copy `.env.example` to `.env` in the code folder and fill in, with the lead:
    - `TRANSPARATEXT_DATA=~/Transparatext/movement-<movement>`
-   - `OPENROUTER_API_KEY=` the key David sends (it has a monthly cap). Never print it, never commit it.
+   - `OPENROUTER_API_KEY=` the lead's own key. If they have none yet, walk them through it: an account at
+     https://openrouter.ai, a small amount of credit, and a key for this movement with a monthly credit limit they
+     choose (a few dollars is plenty for step 1 to 3). Never print the key, never commit it.
    - `TRANSPARATEXT_CONTACT=` the lead's institutional email (sent to libraries in the User-Agent).
    - `TRANSPARATEXT_CACHE=` optional: a folder on a large disk for page images and raw answers.
 7. **Check:** `uv run python -m pipeline.costs` prints the spend so far and the key's limit. Tell the lead what it says.
@@ -111,7 +114,7 @@ blind. The answer key stays in `data/interim/`, never in the sheet.
 ## 5. Stop and ask
 
 - before any install, any deletion, any push to the shared code;
-- before a model run, with its cost per item and at full scale; David's OK above $5;
+- before a model run, with its cost per item and at full scale; the lead's explicit OK above $5 (it is their money);
 - when a library or catalogue refuses, asks you to log in, or shows a bot check;
 - when a question is about rights, licences or personal data;
 - when a result looks too good or too bad to be true.
