@@ -44,6 +44,8 @@ Check what is installed before installing anything, and ask the lead before each
    - `TRANSPARATEXT_CONTACT=` the lead's institutional email (sent to libraries in the User-Agent).
    - `TRANSPARATEXT_CACHE=` optional: a folder on a large disk for page images and raw answers.
 7. **Check:** `uv run python -m pipeline.costs` prints the spend so far and the key's limit. Tell the lead what it says.
+   Then ask the lead for their aim (what they mean to spend a month) and put it, with their name as payer, in
+   `budget.toml` in the data folder (the template has one); the cost report warns against it.
 
 All commands run from the code folder (`cd ~/Transparatext/pipeline`); results land in the data folder.
 

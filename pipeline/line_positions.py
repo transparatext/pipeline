@@ -117,10 +117,14 @@ def set_items(corpora) -> dict[str, list[tuple[int, str, str]]]:
         if not f.exists():
             continue
         last = {}
-        with gzip.open(f, "rt", encoding="utf-8") as fh:
-            for line in fh:
-                s = json.loads(line)
-                last[s["record_id"]] = s                 # a record's last line counts (tp_texts)
+        try:
+            with gzip.open(f, "rt", encoding="utf-8") as fh:
+                for line in fh:
+                    s = json.loads(line)
+                    last[s["record_id"]] = s             # a record's last line counts (tp_texts)
+        except EOFError:                                  # tp_texts appends to it while it runs (2026-12-21 22:20)
+            raise SystemExit(f"STOP: {f.name} ends mid-write: is tp_texts --corpus {c} running? Start this run "
+                             f"after it has finished (nothing was done).") from None
         for rid, s in last.items():
             for p in set_pages(s):
                 out.setdefault(s["manifest"], {}).setdefault(p, (p, c, rid))
