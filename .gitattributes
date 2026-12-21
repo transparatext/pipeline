@@ -1,0 +1,5 @@
+# reports/costs.csv only ever gains rows (laptop and cloud sessions both append):
+# merge by keeping both sides' lines instead of stopping on a conflict.
+reports/costs.csv merge=union
+# runs/status.csv: the runs' status log, appended on the laptop and in the cloud (D66)
+runs/status.csv merge=union

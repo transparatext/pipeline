@@ -1,0 +1,17 @@
+alias,name,target_lang,source_langs,span_start,span_end,span_citation,status,est_low,est_high,est_source,lat,lon,note
+de,Early Modern German,deu,fra lat eng ita nld,,,,open,,,,51.34,12.37,movement span not chosen yet; our records run 1601-1860 (coverage span)
+zb,Chinese Buddhist,lzh,san pgd,150,1100,,planned,1200,1900,premodern/premodern transparatext estimates.csv,34.27,108.90,
+ga,Graeco-Arabic,arb,grc syc pal heb lat,750,1000,,planned,230,490,premodern/premodern transparatext estimates.csv,33.31,44.36,
+ti,Tibetan,xct,san lzh,760,1350,,planned,3500,5050,premodern/premodern transparatext estimates.csv,29.65,91.10,peaks: imperial 760-840 and later diffusion 1000-1350 (citations to add)
+ml,Arabic and Greek into Latin,lat,arb grc heb,1070,1300,,planned,600,900,premodern/premodern transparatext estimates.csv,39.86,-4.02,name alternative Twelfth-Century Renaissance undecided
+ot,Ottoman Turkish,ota,fas arb,1350,1700,,planned,500,1000,premodern/premodern transparatext estimates.csv,41.01,28.98,
+hl,Humanist Latin,lat,grc arb,1400,1600,,planned,1000,2100,premodern/premodern transparatext estimates.csv,43.77,11.25,Latin as one movement or two: memo O6
+en,Renaissance English,eng,,1473,1640,,planned,6482,6482,Renaissance Cultural Crossroads list,51.51,-0.13,
+fr,French Ancien Régime,fra,,1600,1800,,planned,,,,48.86,2.35,
+mj,Meiji Japan,jpn,,1868,1912,,planned,,,,35.68,139.69,
+lq,Late Qing & Republican China,cmn,,1896,1949,,planned,,,,31.23,121.47,
+it,Cinquecento Italian,ita,,1500,1600,,planned,,,,45.44,12.33,
+es,Siglo de Oro Spanish,spa,,1500,1700,,planned,,,,40.42,-3.70,
+fa,Persian,fas,,,,,planned,,,,32.65,51.67,"added by David 2026-12-21; which Persian movement and span not chosen yet; pin at Isfahan, a placeholder"
+ru,Petrine & Catherinian Russia,rus,fra deu nld lat eng,1700,1800,,planned,,,,59.94,30.31,"added by David 2026-12-21 (his name: Peterite/Catherinian Russia); span approximate, Peter I to Catherine II, citation to add"
+ar,Post-classical Arabic / Nahda,arb,,,,,planned,,,,30.04,31.24,"added by David 2026-12-21; after Graeco-Arabic through the Nahda; span and source languages not chosen yet"

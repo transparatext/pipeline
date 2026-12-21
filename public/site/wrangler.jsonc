@@ -1,0 +1,15 @@
+// Cloudflare Workers, static assets only (D82): `npx wrangler deploy` from this folder after
+// `uv run python -m public.site.build --pagefind`. Access is switched on for the Worker in the dashboard
+// (Workers & Pages → this Worker → Settings → Domains & Routes → Enable Cloudflare Access).
+{
+  "name": "transparatext-preview",
+  "compatibility_date": "2026-12-01",
+  // transparatext.org (Cloudflare Registrar): switch on at launch, after sheet 11 passes (D84); until then the
+  // preview lives on the workers.dev address behind Access.
+  // "routes": [{ "pattern": "transparatext.org", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

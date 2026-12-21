@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transparatext prototype v4</title>
+<meta name="claude:search" content="A prototype of a scholarly database of translators' prefaces in eighteenth-century German books. The front page pairs a short description with one preface drawn at random, then a zoomable map of translation routes and a browse list with fielded advanced search, filters and counts. Record pages set the scanned page beside its machine-read text and say how sure each step is. It looks like a quiet digital edition.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE formal, scholarly reference work: quiet, exact, nothing decorative
+   IDEA a digital critical edition: catalogue card above, facsimile (verso) facing transcription (recto)
+   PICTURE the scanned page itself with its OCR lines, linked line by line to the text; on the front, a shelf of the real title pages
+   COLOUR pure white, black ink, one accent: violet in light mode, yellow in dark (David 2026-12-10: red read as aggressive), hairline greys
+   TYPE Source Serif 4 for titles and the historical text (has ſ); Inter for labels and controls
+   LAYOUT front: name, one line, title-page shelf, catalogue list; record: header, scan | text in two columns (stacked under 760px), then the record's details in ruled sections */
+:root{--track:var(--rule);color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#ebe9e6);--mute:light-dark(#5f5f5f,#a8a6a2);--rule:light-dark(#e2e2e2,#2c2c2c);--soft:light-dark(#f5f5f4,#1b1b1b);--accent:light-dark(#5b3cc4,#f2c94c);--hi:light-dark(rgba(91,60,196,.16),rgba(242,201,76,.24))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--rule);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--accent)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--rule)}
+header.top .wrap{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding-block:18px}
+.brand{font:600 21px/1.1 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;text-decoration:none}
+.brand b{color:var(--accent);font-weight:600}
+.sub{color:var(--mute);font-size:14px}
+.proto{margin-left:auto;font-size:13px;color:var(--mute);border:1px solid var(--rule);padding:2px 10px;border-radius:99px}
+h1{font:600 clamp(28px,3.6vw,42px)/1.08 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 12px}
+.lede{font-size:17px;max-width:66ch;color:var(--ink);margin:14px 0 0}
+.note{font-size:13px;color:var(--mute)}
+.shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px 0 8px}
+.shelf a{flex:0 0 auto;width:clamp(120px,14vw,160px);text-decoration:none;scroll-snap-align:start}
+.shelf img{display:block;width:100%;aspect-ratio:3/4.4;object-fit:cover;object-position:top;border:1px solid var(--rule);background:var(--soft);transition:transform .25s}
+.shelf a:hover img,.shelf a:focus-visible img{transform:translateY(-4px);border-color:var(--accent)}
+.shelf span{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.shelf span b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:26px 0 10px}
+input[type=search]{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;width:min(420px,100%)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;color:var(--mute);font-size:13px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.y{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.id{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-size:14px}
+.list td.t a{font-family:"Source Serif 4",Georgia,serif;font-size:17px;text-decoration:none}
+.list td.t a:hover{color:var(--accent)}
+.list td.r{color:var(--mute);font-size:14px}
+.back{display:inline-block;margin:22px 0 14px;font-size:14px;color:var(--mute)}
+.meta{color:var(--mute);margin-top:10px;font-size:15px}
+.meta b{color:var(--ink);font-weight:500}
+.resp{font-family:"Source Serif 4",Georgia,serif;font-style:italic;font-size:17px;margin-top:10px;max-width:80ch}
+.facing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"nav nav" "scan text" "cap stat";gap:10px 28px;margin-top:26px;padding-top:20px;border-top:1px solid var(--rule)}
+.nav{grid-area:nav;display:grid;gap:10px;margin-bottom:6px}
+.navrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav button,.btn,.parts button{font:500 14px Inter,sans-serif;min-height:40px;min-width:40px;padding:6px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums}
+.nav button:hover:not(:disabled),.btn:hover,.parts button:hover{border-color:var(--ink)}
+.nav button:disabled{color:var(--rule);cursor:default}
+.where{flex:1 1 180px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.where b{font-weight:600}
+.parts{display:flex;gap:6px;flex-wrap:wrap}
+.parts button{min-height:32px;font-size:13px;padding:4px 10px;color:var(--mute)}
+.parts button[aria-current=true]{border-color:var(--accent);color:var(--accent)}
+input[type=range]{width:100%;margin:0;height:28px;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--track)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.scanbox{grid-area:scan}
+.textbox{grid-area:text;position:relative;border:1px solid var(--rule);border-radius:2px}
+.cap1{grid-area:cap}.stat1{grid-area:stat}
+.scan{position:relative;background:var(--soft);border:1px solid var(--rule)}
+.scan img{display:block;width:100%;height:auto}
+.scan svg{position:absolute;inset:0;width:100%;height:100%}
+.scan rect{fill:transparent;stroke:none;cursor:pointer}
+.scan.boxes rect{stroke:var(--accent);stroke-opacity:.35;stroke-width:2;vector-effect:non-scaling-stroke}
+.scan rect.on{fill:var(--hi);stroke:var(--accent);stroke-opacity:1;stroke-width:2;vector-effect:non-scaling-stroke}
+.caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.text{font:17px/1.6 "Source Serif 4",Georgia,serif;position:absolute;inset:0;overflow:auto;padding:10px 12px 14px 8px}
+.text .ln{display:block;padding:1px 6px;border-radius:3px;cursor:default}
+.text .ln.on{background:var(--hi)}
+.status{font-size:13px;color:var(--mute);border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:0}
+.secthead{display:flex;justify-content:flex-end;margin-top:30px}
+.linkbtn{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--mute);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;padding:6px 0;min-height:32px}
+.linkbtn:hover{color:var(--ink);text-decoration-color:var(--accent)}
+details.sect{border-top:1px solid var(--rule)}
+details.sect:last-of-type{border-bottom:1px solid var(--rule)}
+details.sect>summary{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:24px;align-items:baseline;padding:18px 0;cursor:pointer;list-style:none}
+details.sect>summary::-webkit-details-marker{display:none}
+details.sect>summary h2{font-size:20px;margin:0}
+details.sect>summary .gist{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.sect>summary::after{content:"+";font:400 22px/1 Inter,sans-serif;color:var(--mute);width:22px;text-align:center}
+details.sect[open]>summary::after{content:"−"}
+details.sect>summary:hover h2{color:var(--accent)}
+details.sect[open]>summary .gist{visibility:hidden}
+details.sect>.body{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;padding:0 0 26px}
+details.sect>.body>:first-child{grid-column:2}
+dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:8px 20px;margin:0}
+dt{color:var(--mute);font-size:14px}
+dd{margin:0;overflow-wrap:anywhere}
+.ev{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+.cite{font-family:"Source Serif 4",Georgia,serif;font-size:17px;background:var(--soft);padding:14px 16px;border-radius:6px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.none{color:var(--mute);font-style:italic}
+footer{border-top:1px solid var(--rule);margin-top:40px}
+footer .wrap{padding-block:22px;font-size:13px;color:var(--mute)}
+.adv{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:0 0 12px}
+.adv select,.adv input{font:14px Inter,sans-serif;padding:7px 8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;min-height:36px}
+.adv input[type=number]{width:6.5em}
+.hit{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:15px;color:var(--mute);margin-top:4px}
+.hit mark{background:var(--hi);color:var(--ink);padding:0 2px;border-radius:2px}
+@media(max-width:600px){.where{order:-1;flex-basis:100%;text-align:left}.navrow{justify-content:space-between}.nav button{flex:1 1 0;padding:6px 4px}}
+@media(max-width:760px){.facing{grid-template-columns:minmax(0,1fr);grid-template-areas:"nav" "scan" "cap" "text" "stat"}.textbox{height:65vh}details.sect>summary{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}details.sect>summary .gist{grid-column:1;grid-row:2}details.sect>summary::after{grid-column:2;grid-row:1}details.sect>.body{grid-template-columns:minmax(0,1fr)}details.sect>.body>:first-child{grid-column:1}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
+@media(max-width:600px){table{font-size:14px}.list thead{display:none}.list tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}.list td{border:0;padding:2px 0}.list td.t{grid-column:1/-1}.list td.r{grid-column:1/-1}}
+@media(max-width:600px){.who thead{display:none}.who tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}.who td{border:0;padding:0}.who td:first-child{font-weight:600}.who td:nth-child(2){grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.shelf img{transition:none}}
+
+/* v3: site navigation, metadata table, person cards, filters, map, text pages */
+.sitenav{display:flex;gap:4px 18px;flex-wrap:wrap;width:100%;order:3;font-size:14px}
+.sitenav a{text-decoration:none;color:var(--mute);padding:6px 0;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
+.mtable{width:100%;border-collapse:collapse;margin-top:22px;border-top:1px solid var(--ink)}
+.mtable th{width:200px;font-weight:500;color:var(--mute);font-size:14px;border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top}
+.mtable td{border-bottom:1px solid var(--rule);padding:9px 0}
+.mtable .how{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.mtable ul{margin:0;padding:0;list-style:none}
+.mtable li+li{margin-top:4px}
+.ph{color:var(--mute);font-style:italic}
+details.person{display:inline-block;max-width:100%}
+details.person>summary{cursor:pointer;list-style:none;display:inline}
+details.person>summary::-webkit-details-marker{display:none}
+details.person>summary .nm{text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+details.person>summary:hover .nm{text-decoration-color:var(--accent)}
+details.person>summary::after{content:" ▸";color:var(--mute);font-size:12px}
+details.person[open]>summary::after{content:" ▾"}
+.dates{color:var(--mute);font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:4px 16px;margin:10px 0 6px;padding:12px 14px;background:var(--soft);border-radius:6px;font-size:14px}
+.facts dt{font-size:13px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 28px;margin:0 0 16px}
+.filters fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:10px 0 0;display:grid;gap:8px;align-content:start}
+.filters legend{font:600 13px Inter,sans-serif;color:var(--ink);padding:0 8px 0 0}
+.filters label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.filters select,.filters input{font:14px Inter,sans-serif;padding:6px 8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;min-height:34px;width:100%}
+.filters select:disabled{opacity:.55}
+.filters .yrs{display:flex;gap:6px}
+details.more>summary{cursor:pointer;font-size:14px;color:var(--mute);margin:0 0 10px;width:max-content}
+details.more>summary:hover{color:var(--ink)}
+.teaser{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;margin:30px 0 6px;padding:20px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.teaser a.mapimg{display:block;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.teaser a.mapimg:hover{border-color:var(--accent)}
+.map{position:relative;border:1px solid var(--rule);border-radius:4px;background:var(--bg);overflow:hidden}
+.map svg{display:block;width:100%;height:auto}
+.map .land{fill:var(--soft);stroke:color-mix(in srgb,var(--mute) 35%,transparent);stroke-width:.6}
+.map .arc,.map .hit,.map .land,.map .pl{vector-effect:non-scaling-stroke}
+.map text{font-size:calc(12px / var(--k, 1)) !important;stroke-width:calc(3px / var(--k, 1)) !important}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.zoom button{font:600 16px Inter,sans-serif;width:36px;height:36px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.zoom button:hover{border-color:var(--ink)}
+.map.grab{cursor:grab}.map.grabbing{cursor:grabbing}
+.map .arc{fill:none;stroke:var(--mute);stroke-linecap:round;opacity:.28}
+.map .arc.learned{stroke-dasharray:4 4}
+.map .arc.on{stroke:var(--accent);opacity:.9}
+.map .arc.off{opacity:.07}
+.map .hit{fill:none;stroke:transparent;stroke-width:9;cursor:pointer;pointer-events:stroke}
+.map .pl{fill:var(--bg);stroke:var(--ink);stroke-width:1.2;cursor:pointer}
+.map .pl.on{fill:var(--accent);stroke:var(--accent)}
+.map .og{fill:var(--ink);cursor:pointer}
+.map .og.on{fill:var(--accent)}
+.map text{font:500 12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;pointer-events:none}
+.map text.lg{font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:5px;max-width:260px;opacity:0;transition:opacity .1s}
+.mapctl{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:16px 0 12px;font-size:14px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font:500 13px Inter,sans-serif;min-height:32px;padding:4px 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:99px;cursor:pointer;font-variant-numeric:tabular-nums}
+.chips button span{color:var(--mute)}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.chips button[aria-pressed=true] span{color:var(--accent)}
+.mapctl select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;min-height:34px}
+.maplayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;align-items:start}
+.panel{border-top:1px solid var(--ink);padding-top:10px;font-size:14px;max-height:640px;overflow:auto}
+.panel h3{font:600 17px/1.3 "Source Serif 4",Georgia,serif;margin:0 0 6px}
+.panel ol{margin:8px 0 0;padding-left:0;list-style:none}
+.panel li{padding:5px 0;border-bottom:1px solid var(--rule)}
+.panel li b{font-weight:500;font-variant-numeric:tabular-nums;margin-right:6px}
+.prose{max-width:70ch;font:17px/1.65 "Source Serif 4",Georgia,serif;padding-bottom:20px}
+.prose h1{margin:34px 0 18px}
+.prose h2{margin:30px 0 8px}
+.prose p,.prose li{margin:0 0 12px}
+.prose .note,.prose table{font-family:Inter,system-ui,sans-serif}
+.prose table{font-size:14px;margin:8px 0 18px}
+pre.json{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:14px;border-radius:6px;overflow:auto;max-height:420px}
+.status-tag{font:500 12px Inter,sans-serif;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:1px 8px;white-space:nowrap}
+@media(max-width:760px){.teaser,.maplayout{grid-template-columns:minmax(0,1fr)}.mtable th{width:120px}.facts{grid-template-columns:minmax(0,1fr)}.facts dt{margin-top:4px}.filters label{grid-template-columns:minmax(0,1fr)}}
+
+.adv2{display:grid;gap:8px;margin:16px 0 6px}
+.advrow{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}
+.advrow select,.advrow input{font:15px Inter,sans-serif;padding:9px 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;min-height:40px}
+.advrow input[type=search]{flex:1 1 260px;border-color:var(--ink)}
+.advrow input[type=number]{width:6.5em}
+.advrow .and{width:2.2em}
+/* v4: browse with facets, coverage, how sure, light records */
+.hero{padding:38px 0 8px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:start}
+.bigsearch{display:flex;gap:8px;margin:22px 0 10px}
+.bigsearch input{flex:1;font:17px Inter,sans-serif;padding:12px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px}
+.bigsearch button,.btn.primary{font:500 15px Inter,sans-serif;padding:10px 16px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:6px;cursor:pointer}
+.ways{display:grid;gap:14px;margin:18px 0 0}
+.ways h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px;text-transform:none}
+.chips a{display:inline-flex;gap:6px;align-items:baseline;font:500 13px Inter,sans-serif;min-height:32px;padding:5px 11px;border:1px solid var(--rule);border-radius:99px;text-decoration:none;font-variant-numeric:tabular-nums}
+.chips a span{color:var(--mute)}
+.chips a:hover{border-color:var(--accent)}
+.feature{border:1px solid var(--rule);border-radius:6px;padding:14px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+
+.feature h3{font:600 17px/1.3 "Source Serif 4",Georgia,serif;margin:2px 0 6px}
+.kicker{font:600 12px Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
+.cov{margin:34px 0 0;padding-top:22px;border-top:1px solid var(--rule)}
+.cov .steps{display:flex;flex-wrap:wrap;gap:6px 0;font-size:15px;margin:6px 0 16px;align-items:baseline}
+.cov .steps span{white-space:nowrap}
+.cov .steps b{font-variant-numeric:tabular-nums;font-weight:600}
+.cov .steps i{font-style:normal;color:var(--mute);padding:0 10px}
+.bars{position:relative}
+.bars svg{display:block;width:100%;height:auto;overflow:visible}
+.bars .den{fill:color-mix(in srgb,var(--mute) 22%,transparent)}
+.bars .mid{fill:color-mix(in srgb,var(--mute) 45%,transparent)}
+.bars .num{fill:var(--accent)}
+.bars text{font:12px Inter,sans-serif;fill:var(--mute);font-variant-numeric:tabular-nums}
+.bars .hitbar{fill:transparent;cursor:default}
+.bars .hitbar:hover+g rect{stroke:var(--ink);stroke-width:1}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.browse{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:32px;margin-top:20px}
+.facet{border-top:1px solid var(--rule);padding:10px 0 12px}
+.facet h3{font:600 13px Inter,sans-serif;margin:0 0 6px;display:flex;justify-content:space-between}
+.facet label{display:flex;gap:8px;align-items:baseline;font-size:14px;padding:3px 0;cursor:pointer}
+.facet label span.c{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.facet label.zero{opacity:.45}
+.facet .more{font:500 13px Inter,sans-serif;background:none;border:0;padding:4px 0;color:var(--mute);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule)}
+.facet .q{font-size:13px;color:var(--mute);margin:0 0 6px}
+.resbar{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:baseline;margin:0 0 6px}
+.resbar .n{font-size:15px}
+.resbar .n b{font-variant-numeric:tabular-nums}
+.active{display:flex;gap:6px;flex-wrap:wrap}
+.active button{font:500 13px Inter,sans-serif;padding:3px 10px;border:1px solid var(--accent);color:var(--accent);background:var(--bg);border-radius:99px;cursor:pointer}
+.pager{display:flex;gap:6px;align-items:center;margin:16px 0;font-size:14px;color:var(--mute)}
+.pager button{font:500 14px Inter,sans-serif;min-height:36px;padding:4px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.pager button:disabled{color:var(--rule);cursor:default}
+.marks{display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.mk{font:500 11.5px Inter,sans-serif;border:1px solid var(--rule);border-radius:4px;padding:0 6px;color:var(--mute);white-space:nowrap}
+.mk.scan{border-color:var(--accent);color:var(--accent)}
+.sure{margin:22px 0 0;border-top:1px solid var(--ink)}
+.sure h2{font-size:18px;margin:12px 0 4px}
+.sure ul{list-style:none;margin:0;padding:0}
+.sure li{display:grid;grid-template-columns:minmax(0,170px) 112px minmax(0,1fr);gap:14px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;align-items:baseline}
+.sure li .k{color:var(--mute)}
+.lvl{font:600 12px Inter,sans-serif;white-space:nowrap}
+.lvl::before{display:inline-block;width:1.2em;font-weight:700}
+.lvl.ok{color:var(--ink)}.lvl.ok::before{content:"✓"}
+.lvl.mach{color:var(--mute)}.lvl.mach::before{content:"○"}
+.lvl.unc{color:var(--accent)}.lvl.unc::before{content:"?"}
+.lvl.miss{color:var(--accent)}.lvl.miss::before{content:"–"}
+.lvl.cat{color:var(--ink)}.lvl.cat::before{content:"◇"}
+.lvl.no{color:var(--mute)}.lvl.no::before{content:"–"}
+.why{font-size:13px;color:var(--mute);margin:8px 0 0}
+.noscan{border:1px dashed var(--rule);border-radius:6px;padding:16px 18px;margin:24px 0 0;max-width:80ch}
+.noscan h2{font-size:18px;margin:0 0 6px}
+.placeholder[hidden],.pgv[hidden]{display:none}
+.pgv{position:relative;overflow:hidden;width:100%}
+.pgv img{position:absolute;left:0;top:0;width:100%;height:auto;max-width:none}
+.feature .thumb{display:block;width:120px;border:1px solid var(--rule)}
+.placeholder{display:grid;place-items:center;aspect-ratio:3/4.4;background:var(--soft);color:var(--mute);font-size:14px;text-align:center;padding:20px}
+@media(max-width:860px){.hero,.browse{grid-template-columns:minmax(0,1fr)}.sure li{grid-template-columns:minmax(0,1fr) auto}.sure li .v{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#">Trans<b>para</b>text</a>
+  <span class="sub">A Global-Historical Atlas of Translation</span>
+  <span class="proto">Prototype, not a release</span>
+  <nav class="sitenav" aria-label="Site"><a href="#browse">Browse</a><a href="#map">Map</a><a href="#about">About</a><a href="#methods">Methods</a><a href="#team">Team</a><a href="#data">Data &amp; API</a><a href="#contact">Contact</a></nav>
+</div></header>
+<main class="wrap" id="app"><p class="note" style="padding:40px 0">Loading the prefaces…</p></main>
+<footer><div class="wrap">Prototype built <span id="built"></span> from the project's data: every VD18 paratext-set found so far, with scans and text for a random sample (<span id="ns"></span> sets). Scans: the holding libraries, as named on each record; the finished site shows them through IIIF from the library's server, this prototype carries copies of the pages it shows. Texts are uncorrected OCR (assembled by <code>pipeline/tp_texts.py</code>; file <span id="tf"></span>). No genre-move codes appear on the public side.</div></footer>
+<script>const DATA=/*DATA*/null;</script>
+<script>
+{
+const R = (DATA && DATA.records) || [];
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = t => { const s = String(t || '').split(/\s[\/:;]\s/)[0]; return s.length > 110 ? s.slice(0, 107).replace(/\s\S*$/, '') + ' …' : s; };
+// MDZ labels: "VII (0013)" = printed VII on image 13; " (0026)" = unnumbered image 26 → [26] (bibliographic brackets)
+const plabel = l => { const m = /^\s*(.*?)\s*\((\d+)\)\s*$/.exec(l || ''); return m ? (m[1] || `[${+m[2]}]`) : String(l || ''); };
+const pagesOf = r => r.pages.filter(p => p.role !== 'title').map(p => plabel(p.label)).filter(Boolean);
+const span = r => { const l = pagesOf(r); return l.length ? (l.length > 1 ? `${l[0]}–${l[l.length - 1]}` : l[0]) : ''; };
+const firstPage = r => r.pages.find(p => p.role !== 'title') || r.pages[0];
+const lab = p => p.role === 'title' ? 'title' : 'p. ' + plabel(p.label);
+const bpp = (r, b) => { const a = r.pages.find(p => p.page === b.first && p.role !== 'title'), z = r.pages.find(p => p.page === b.last && p.role !== 'title'); if (!a || !z) return b.pages; const x = plabel(a.label), y = plabel(z.label); return x === y ? x : `${x}–${y}`; };
+const langs = s => String(s || '').split(/\s*\|\s*/).filter(Boolean).join(' and ');
+const runDate = id => { const m = /^(\d{4})(\d{2})(\d{2})T/.exec(id || ''); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
+const RIGHTS = {'rs-NoC-NC': 'No copyright, non-commercial use only (rightsstatements.org NoC-NC 1.0)', pdm: 'Public Domain Mark 1.0', cc0: 'CC0 1.0', unknown: 'Not stated by the library'};
+document.getElementById('built').textContent = DATA ? DATA.built : '';
+document.getElementById('tf').textContent = DATA ? DATA.texts : '';
+document.getElementById('ns').textContent = R.length;
+
+// search key: lower case, ſ = s, ß = ss, ä / aͤ / ae alike (ö, ü too), other accents dropped; foldMap also maps back
+const foldMap = t => { let out = ''; const map = [], s = String(t || '');
+  for (let i = 0; i < s.length; i++) {
+    let c = s[i].toLowerCase(); const e = s[i + 1] === 'ͤ';
+    c = (e ? c + 'e' : c).replace('ſ', 's').replace('ß', 'ss').replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue').normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const ch of c) { out += ch; map.push(i); }
+    if (e) i++;
+  }
+  return [out, map]; };
+const fold = t => foldMap(t)[0];
+const fullText = r => r.pages.map(p => ({p, t: (p.ocr?.lines || []).map(l => l[4]).join('\n').replace(/[-⸗¬=]\s*\n\s*/g, '').replace(/\s*\n\s*/g, ' ')}));
+const BOUNDS = {v3: 'tp_bounds_v2', v2: 'tp_bounds_v1'};
+
+const yearOf = r => parseInt(String(r.year), 10) || null;
+const nameOrder = n => { const [a, b] = String(n || '').split(/,\s*/); return b ? `${b} ${a}` : String(n || ''); };
+const gndLink = g => g ? `<a href="https://d-nb.info/gnd/${esc(g)}">GND ${esc(g)}</a>` : '<span class="ph">no authority record linked yet</span>';
+const TO_COME = src => `<span class="ph">to come${src ? ` (${src})` : ''}</span>`;
+// a GND fact; where the person's GND record was read but lacks it: "not recorded" (not "to come")
+const G = (p, k, src) => p.g && p.g[k] ? `${esc(p.g[k])} <span class="note">(GND)</span>`
+  : p.g ? '<span class="ph">not recorded in the GND</span>' : TO_COME(src);
+const trName = r => (r.people?.translators || []).map(t => t.name);
+
+// a person, folded: name and dates; open: what we know, and the variables still to collect (VARIABLES.md §B, §C)
+function personCard(p, r, kind) {
+  const y = yearOf(r);
+  const age = p.born && y ? `${y - p.born} (born ${p.born}, this edition ${y})` : '<span class="ph">unknown (no birth year)</span>';
+  const alive = p.died && y ? (p.died >= y ? `yes (died ${p.died})` : `no: died ${p.died}, ${y - p.died} years before this edition`) : '<span class="ph">unknown</span>';
+  const facts = kind === 'author' ? `
+      <dt>Life</dt><dd>${esc(p.dates) || '<span class="ph">not recorded</span>'} <span class="note">(K10plus)</span></dd>
+      <dt>Alive at this translation</dt><dd>${alive}</dd>
+      <dt>Authority record</dt><dd>${gndLink(p.gnd)}</dd>
+      <dt>Gender</dt><dd>${G(p, 'gender', 'GND, Wikidata')}</dd>
+      <dt>Country</dt><dd>${G(p, 'country', 'GND, Wikidata')}</dd>
+      <dt>Occupation</dt><dd>${G(p, 'occupations', 'GND')}</dd>
+      <dt>Place in the canon</dt><dd>${TO_COME('Wikidata sitelinks; translations in this corpus')}</dd>
+      <dt>Other translations of this author here</dt><dd>${TO_COME('once records are linked to persons')}</dd>` : `
+      <dt>Life</dt><dd>${esc(p.dates) || '<span class="ph">not recorded</span>'}${p.dates ? ' <span class="note">(K10plus)</span>' : ''}</dd>
+      <dt>Age at this translation</dt><dd>${age}</dd>
+      <dt>Styled on the title page</dt><dd>${p.styled ? `<span class="ev">“${esc(p.styled)}”</span>` : p.styled === undefined ? TO_COME('title page') : '<span class="ph">no title or office given</span>'}</dd>
+      <dt>Authority record</dt><dd>${gndLink(p.gnd)}</dd>
+      <dt>Gender</dt><dd>${G(p, 'gender', 'GND, Wikidata')}</dd>
+      <dt>Birthplace</dt><dd>${G(p, 'birth_place', 'GND, Wikidata')}</dd>
+      <dt>Occupation</dt><dd>${G(p, 'occupations', 'GND; title page, Deutsche Biographie')}</dd>
+      <dt>Occupation (HISCO)</dt><dd>${TO_COME('coded from the occupations')}</dd>
+      <dt>Nobility</dt><dd>${G(p, 'nobility', 'GND, Wikidata')}</dd>
+      <dt>Confession</dt><dd>${TO_COME('Wikidata, Deutsche Biographie')}</dd>
+      <dt>Translations in this corpus</dt><dd>${TO_COME('once records are linked to persons')}</dd>
+      <dt>How we know the role</dt><dd>${esc(r.people.translator_how)}</dd>`;
+  return `<details class="person"><summary><span class="nm">${esc(nameOrder(p.name))}</span> ${p.dates ? `<span class="dates">${esc(p.dates)}</span>` : ''}</summary><dl class="facts">${facts}</dl></details>`;
+}
+
+function metaTable(r) {
+  const P = r.people || {};
+  const tp = r.pages.find(p => p.role === 'title');
+  const parts = [
+    tp ? `Title page, scan image ${tp.page + 1} <span class="how">found by the ${esc(r.title_found_by)} rule, not checked by a person</span>`
+       : `Title page <span class="how">not identified on the scan; the catalogue's title is used</span>`,
+    ...r.blocks.map(b => `${esc(b.type)} by ${esc(b.writer)}, pp. ${esc(bpp(r, b))} ${b.heading ? `· headed <span class="ev">“${esc(b.heading)}”</span>` : '· <span class="ph">no heading at the top of its first page</span>'}<span class="how">${b.limits === 'model' ? 'Limits read by a model' : 'Limits by rules'}${b.start === 'earlier' ? '; it begins earlier than detection found (D64)' : ''}. Heading as read by OCR.</span>`)];
+  const tr = (P.translators || []);
+  return `<table class="mtable"><tbody>
+    <tr><th scope="row">Title</th><td>${esc(r.title)}</td></tr>
+    <tr><th scope="row">Author</th><td>${(P.authors || []).length ? `<ul>${P.authors.map(a => `<li>${personCard(a, r, 'author')}</li>`).join('')}</ul>` : '<span class="ph">not named</span>'}</td></tr>
+    <tr><th scope="row">Translator</th><td>${tr.length ? `<ul>${tr.map(t => `<li>${personCard(t, r, 'translator')}</li>`).join('')}</ul>` : `<span class="ph">not named</span><span class="how">${esc(P.translator_how || '')}</span>`}</td></tr>
+    ${(P.others || []).length ? `<tr><th scope="row">Other persons</th><td><ul>${P.others.map(o => `<li>${esc(nameOrder(o.name))} <span class="dates">${esc(o.dates)}</span> <span class="how">catalogue role: ${esc(o.role_label || o.role || 'none')}</span></li>`).join('')}</ul></td></tr>` : ''}
+    <tr><th scope="row">Publisher</th><td>${esc(P.publisher) || '<span class="ph">not given</span>'}</td></tr>
+    <tr><th scope="row">Place</th><td>${esc(r.place) || '<span class="ph">not given</span>'}${(P.places || []).length ? `<span class="how">normalized: ${esc(P.places.join(', '))}</span>` : ''}</td></tr>
+    <tr><th scope="row">Year</th><td>${esc(r.year)}</td></tr>
+    <tr><th scope="row">Source language</th><td>${esc(r.orig)}</td></tr>
+    <tr><th scope="row">Target language</th><td>${esc(langs(r.lang))}</td></tr>
+    <tr><th scope="row">In this paratext-set</th><td><ul>${parts.map(x => `<li>${x}</li>`).join('')}</ul><span class="how">${r.words.toLocaleString('en')} words of OCR text</span></td></tr>
+  </tbody></table>`;
+}
+
+// ---------------------------------------------------------------- the map
+const M = DATA && DATA.map;
+function routesOf(o) {
+  const g = new Map();
+  for (const row of M.rows) {
+    const [y, li, pi] = row, L = M.langs[li];
+    if (y < o.y0 || y > o.y1) continue;
+    if (L.learned && !o.learned) continue;
+    const k = li + '|' + pi;
+    if (!g.has(k)) g.set(k, {li, pi, rows: []});
+    g.get(k).rows.push(row);
+  }
+  return [...g.values()].sort((a, b) => a.rows.length - b.rows.length);
+}
+function arcD(a, b) {
+  const [x1, y1] = a, [x2, y2] = b, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  let px = -dy / len, py = dx / len; if (py > 0) { px = -px; py = -py; }
+  const k = Math.min(0.28 * len, 120);
+  return `M${x1} ${y1}Q${((x1 + x2) / 2 + px * k).toFixed(1)} ${((y1 + y2) / 2 + py * k).toFixed(1)} ${x2} ${y2}`;
+}
+function mapSVG(o, interactive, view) {
+  const V = view || {x: 0, y: 0, w: M.w, h: M.h}, k = M.w / V.w;
+  const R = routesOf(o), max = Math.max(1, ...R.map(r => r.rows.length));
+  const byPlace = new Map(), byLang = new Map();
+  R.forEach(r => { byPlace.set(r.pi, (byPlace.get(r.pi) || 0) + r.rows.length); byLang.set(r.li, (byLang.get(r.li) || 0) + r.rows.length); });
+  const on = r => (o.langs.size && o.langs.has(r.li)) || o.place === r.pi || o.route === r.li + '|' + r.pi;
+  const anyOn = o.langs.size || o.place != null || o.route;
+  const arcs = R.map(r => { const d = arcD(M.langs[r.li].xy, M.places[r.pi].xy), w = (0.5 + 3.2 * Math.sqrt(r.rows.length / max)).toFixed(2), cls = `arc${M.langs[r.li].learned ? ' learned' : ''}${anyOn ? (on(r) ? ' on' : ' off') : ''}`;
+    return `<path class="${cls}" d="${d}" stroke-width="${w}"/>` + (interactive ? `<path class="hit" d="${d}" data-k="${r.li}|${r.pi}"/>` : ''); });
+  // on top: highlighted arcs last
+  if (anyOn) arcs.sort((a, b) => (a.includes(' on"') ? 1 : 0) - (b.includes(' on"') ? 1 : 0));
+  const pmax = Math.max(1, ...byPlace.values());
+  const pls = [...byPlace.entries()].sort((a, b) => b[1] - a[1]);
+  const circles = pls.map(([pi, n]) => { const [x, y] = M.places[pi].xy; return `<circle class="pl${o.place === pi ? ' on' : ''}" cx="${x}" cy="${y}" r="${((1.8 + 7 * Math.sqrt(n / pmax)) / Math.sqrt(k)).toFixed(2)}" ${interactive ? `data-p="${pi}"` : ''}/>`; }).join('');
+  const labels = interactive ? pls.slice(0, Math.round(8 * k * k)).map(([pi]) => { const [x, y] = M.places[pi].xy; return `<text x="${x + 9 / k}" y="${y + 4 / k}">${esc(M.places[pi].name)}</text>`; }).join('') : '';
+  const seen = new Set();
+  const origins = [...byLang.keys()].map(li => { const L = M.langs[li]; const [x, y] = L.xy; const lab = seen.has(L.origin) ? '' : L.name; seen.add(L.origin);
+    return `<rect class="og${o.langs.has(li) ? ' on' : ''}" x="${x - 4 / k}" y="${y - 4 / k}" width="${8 / k}" height="${8 / k}" ${interactive ? `data-l="${li}"` : ''}/>` + (interactive ? (x > M.w - 90 ? `<text class="lg" x="${x - 8 / k}" y="${y - 6 / k}" text-anchor="end">` : `<text class="lg" x="${x + 8 / k}" y="${y - 6 / k}">`) + `${esc(L.name)}</text>` : ''); }).join('');
+  return `<svg viewBox="${V.x} ${V.y} ${V.w} ${V.h}" style="--k:${k}" role="img" aria-label="Map: translations from source-language regions to places of publication"><path class="land" d="${M.land}"/>${arcs.join('')}${circles}${origins}${labels}</svg>`;
+}
+const decades = () => { const ys = M.rows.map(r => r[0]).filter(y => y > 1600 && y < 1900); return [Math.floor(Math.min(...ys) / 10) * 10, Math.floor(Math.max(...ys) / 10) * 10]; };
+
+function mapPage(host = app, embedded = false) {
+  if (!embedded) document.title = 'Map · Transparatext prototype';
+  const [d0, d1] = decades(), n = M.rows.length;
+  const o = {y0: d0, y1: d1 + 9, learned: true, langs: new Set(), place: null, route: null};
+  const total = new Map(); M.rows.forEach(r => total.set(r[1], (total.get(r[1]) || 0) + 1));
+  const langOrder = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([li]) => li);
+  const opts = sel => { let h = ''; for (let d = d0; d <= d1; d += 10) h += `<option value="${d}"${d === sel ? ' selected' : ''}>${d}s</option>`; return h; };
+  host.innerHTML = `
+    <section style="padding-top:${embedded ? 0 : 30}px">${embedded ? '<h2>Where translations came from and where they were printed</h2>' : '<h1>Where translations came from and where they were printed</h1>'}
+    <p class="lede">${n.toLocaleString('en')} German translations with a translator's paratext in VD18, drawn from the region of their source language to their place of publication. Choose languages to pick their routes out, or a place or route for its titles. Scroll, or use + and −, to zoom; drag to move.</p></section>
+    <div class="mapctl">
+      <div class="chips" role="group" aria-label="Highlight source languages">${langOrder.map(li => `<button type="button" data-l="${li}" aria-pressed="false">${esc(M.langs[li].name)} <span>${total.get(li).toLocaleString('en')}</span></button>`).join('')}</div>
+    </div>
+    <div class="mapctl">
+      <label>Printed from <select id="my0">${opts(d0)}</select></label><label>to <select id="my1">${opts(d1)}</select></label>
+      <label><input type="checkbox" id="mlr" checked> Latin, Greek, Hebrew (no country: drawn from Rome, Athens, Jerusalem, dashed)</label>
+      <button class="linkbtn" type="button" id="mrs">Clear</button>
+    </div>
+    <div class="maplayout">
+      <div><div class="map grab" id="map"></div>
+        <p class="note">Each line is one route (source language → place of publication); its width shows the number of translations. Circles: places of publication, by number. Squares: where a language is drawn from, a stand-in for a country of origin (the original's own place of printing is not collected yet). Not on the map: ${M.unplaced['no place']} without a place, ${M.unplaced['place not identified']} at places not identified (fictitious, ambiguous or not yet in the project's place table), ${M.unplaced['outside the map']} printed outside the map (Pennsylvania), ${M.unplaced['language not mapped']} from other languages; ${M.false_imprints} false imprints (“London i.e. Leipzig”) are drawn at the real place, ${M.frankfurt_leipzig} “Frankfurt und Leipzig” imprints (a formula often used for books printed elsewhere) at Frankfurt. Coastlines: Natural Earth (public domain); place positions approximate.</p>
+        <details class="more"><summary>Routes as a table</summary><div class="scroll" id="mtbl"></div></details>
+      </div>
+      <aside class="panel" id="mpanel" aria-live="polite"></aside>
+    </div>`;
+  const $ = id => document.getElementById(id), box = $('map');
+  const tip = document.createElement('div'); tip.className = 'tip';
+  const panel = () => {
+    const R = routesOf(o);
+    let sel = null, title = '';
+    if (o.route) { const [li, pi] = o.route.split('|').map(Number); sel = R.filter(r => r.li === li && r.pi === pi); title = `From ${M.langs[li].name} to ${M.places[pi].name}`; }
+    else if (o.place != null) { sel = R.filter(r => r.pi === o.place); title = `Printed in ${M.places[o.place].name}`; }
+    else if (o.langs.size) { sel = R.filter(r => o.langs.has(r.li)); title = [...o.langs].map(li => M.langs[li].name).join(', '); }
+    if (!sel) { const t = R.reduce((s, r) => s + r.rows.length, 0); $('mpanel').innerHTML = `<h3>${t.toLocaleString('en')} translations on the map</h3><p class="note">${o.y0}–${o.y1}. Point at a line or a place for numbers; click it for its titles.</p><ol>${R.slice().reverse().slice(0, 12).map(r => `<li><b>${r.rows.length}</b>${esc(M.langs[r.li].name)} → ${esc(M.places[r.pi].name)}</li>`).join('')}</ol>`; return; }
+    const rows = sel.flatMap(r => r.rows.map(x => [x, r])).sort((a, b) => a[0][0] - b[0][0]);
+    const by = new Map(); sel.forEach(r => { const k = o.place != null ? M.langs[r.li].name : M.places[r.pi].name; by.set(k, (by.get(k) || 0) + r.rows.length); });
+    $('mpanel').innerHTML = `<h3>${esc(title)}</h3><p class="note">${rows.length.toLocaleString('en')} translations, ${o.y0}–${o.y1}${o.route ? '' : ': ' + [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}. Each title opens its record.</p><ol>${rows.slice(0, 60).map(([x]) => { const ix = PID_OF_RID.get(x[4]); return `<li><b>${x[0] || '—'}</b>${ix ? `<a href="#${esc(ix)}">${esc(x[3])}</a>` : esc(x[3])}</li>`; }).join('')}</ol>${rows.length > 60 ? `<p class="note">and ${rows.length - 60} more</p>` : ''}`;
+  };
+  const full = {x: 0, y: 0, w: M.w, h: M.h};
+  let view = {...full}, dragged = false, redraw = null;
+  const zbar = `<div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Whole map" title="Whole map">⤢</button></div>`;
+  const clampV = v => { const w = Math.min(full.w, Math.max(full.w / 10, v.w)), h = w * full.h / full.w;
+    return {w, h, x: Math.min(full.w - w, Math.max(0, v.x)), y: Math.min(full.h - h, Math.max(0, v.y))}; };
+  const applyV = () => { const s = box.querySelector('svg'); if (s) { s.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); s.style.setProperty('--k', M.w / view.w); }
+    clearTimeout(redraw); redraw = setTimeout(draw, 150); };
+  const zoomAt = (f, cx, cy) => { const w = view.w / f; view = clampV({w, x: cx - (cx - view.x) / f, y: cy - (cy - view.y) / f}); applyV(); };
+  const toSvg = e => { const b = box.querySelector('svg').getBoundingClientRect(); return [view.x + (e.clientX - b.left) / b.width * view.w, view.y + (e.clientY - b.top) / b.height * view.h]; };
+  box.addEventListener('wheel', e => { e.preventDefault(); const [cx, cy] = toSvg(e); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, cx, cy); }, {passive: false});
+  box.addEventListener('click', e => { const z = e.target.closest('[data-z]')?.dataset.z; if (!z) return; e.stopPropagation();
+    if (z === 'reset') { view = {...full}; applyV(); } else zoomAt(z === 'in' ? 1.5 : 1 / 1.5, view.x + view.w / 2, view.y + view.h / 2); }, true);
+  let drag = null;
+  box.addEventListener('pointerdown', e => { if (e.target.closest('.zoom') || e.button) return; drag = {x: e.clientX, y: e.clientY, v: {...view}}; dragged = false; });
+  window.addEventListener('pointermove', e => { if (!drag || !box.isConnected) return; const b = box.querySelector('svg').getBoundingClientRect(), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) { dragged = true; box.classList.add('grabbing'); }
+    if (dragged) { view = clampV({...drag.v, x: drag.v.x - dx / b.width * view.w, y: drag.v.y - dy / b.height * view.h}); const s = box.querySelector('svg'); s.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); } });
+  window.addEventListener('pointerup', () => { if (drag && dragged) applyV(); drag = null; box.classList.remove('grabbing'); });
+  const draw = () => {
+    box.innerHTML = mapSVG(o, true, view) + zbar; box.appendChild(tip);
+    host.querySelectorAll('.chips [data-l]').forEach(b => b.setAttribute('aria-pressed', String(o.langs.has(+b.dataset.l))));
+    const R = routesOf(o).slice().reverse();
+    $('mtbl').innerHTML = `<table><thead><tr><th>Source language</th><th>Place of publication</th><th>Translations</th></tr></thead><tbody>${R.map(r => `<tr><td>${esc(M.langs[r.li].name)}</td><td>${esc(M.places[r.pi].name)}</td><td class="y">${r.rows.length}</td></tr>`).join('')}</tbody></table>`;
+    panel();
+  };
+  const R0 = () => routesOf(o);
+  box.addEventListener('pointermove', e => {
+    const t = e.target, bb = box.getBoundingClientRect(); let h = '';
+    if (t.dataset?.k) { const [li, pi] = t.dataset.k.split('|').map(Number); const r = R0().find(x => x.li === li && x.pi === pi); h = `${esc(M.langs[li].name)} → ${esc(M.places[pi].name)}: <b>${r ? r.rows.length : 0}</b> translations`; }
+    else if (t.dataset?.p) { const pi = +t.dataset.p, rs = R0().filter(x => x.pi === pi); h = `${esc(M.places[pi].name)}: <b>${rs.reduce((s, r) => s + r.rows.length, 0)}</b> translations from ${rs.length} language${rs.length === 1 ? '' : 's'}`; }
+    else if (t.dataset?.l) { const li = +t.dataset.l, rs = R0().filter(x => x.li === li); h = `${esc(M.langs[li].name)} (drawn from ${esc(M.langs[li].origin)}): <b>${rs.reduce((s, r) => s + r.rows.length, 0)}</b> translations to ${rs.length} places`; }
+    if (!h) { tip.style.opacity = 0; return; }
+    tip.innerHTML = h; tip.style.opacity = 1;
+    const x = Math.min(e.clientX - bb.left + 12, bb.width - 270); tip.style.left = x + 'px'; tip.style.top = (e.clientY - bb.top + 14) + 'px';
+  });
+  box.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+  box.addEventListener('click', e => {
+    if (dragged) { dragged = false; return; }
+    const t = e.target;
+    if (t.dataset?.k) { o.route = o.route === t.dataset.k ? null : t.dataset.k; o.place = null; }
+    else if (t.dataset?.p) { const pi = +t.dataset.p; o.place = o.place === pi ? null : pi; o.route = null; }
+    else if (t.dataset?.l) { const li = +t.dataset.l; o.langs.has(li) ? o.langs.delete(li) : o.langs.add(li); }
+    else { o.route = null; o.place = null; }
+    draw();
+  });
+  host.querySelectorAll('.chips [data-l]').forEach(b => b.addEventListener('click', () => { const li = +b.dataset.l; o.langs.has(li) ? o.langs.delete(li) : o.langs.add(li); o.route = null; o.place = null; draw(); }));
+  $('my0').addEventListener('change', e => { o.y0 = +e.target.value; if (o.y1 < o.y0) { o.y1 = o.y0 + 9; $('my1').value = o.y0; } draw(); });
+  $('my1').addEventListener('change', e => { o.y1 = +e.target.value + 9; if (o.y1 < o.y0) { o.y0 = +e.target.value; $('my0').value = o.y0; } draw(); });
+  $('mlr').addEventListener('change', e => { o.learned = e.target.checked; draw(); });
+  $('mrs').addEventListener('click', () => { o.langs.clear(); o.place = null; o.route = null; draw(); });
+  draw();
+}
+
+// ---------------------------------------------------------------- text pages
+const ORCID = '0000-0002-4953-3479';
+function page(id) {
+  const T = {
+    about: ['About', `
+      <p><b>Transparatext</b> is a growing atlas of what translators wrote around their translations: prefaces, dedications, notes to the reader, the title page's “translated by”. These paratexts are where translators explained, defended and advertised their work, and where a history of translation can hear them speak.</p>
+      <p>It begins with German translations printed 1680–1830 (the national bibliographies VD17 and VD18 and the Leipzig book-fair catalogues) and is built to grow to other languages and periods. Each translation has its catalogue record, a digitized copy held by a library, and its <i>paratext-set</i>: the title page and the paratexts, as scan and as text.</p>
+      <p>Every value says where it comes from and who or what made it: a catalogue, a library, a script, a model, a person. Scans stay with the libraries that made them and are shown from their servers. The data are open.</p>
+      <p class="note">This page is a prototype for discussion: every VD18 paratext-set found so far (${nfmt(IX.length)}), ${nfmt(R.length)} of them with scans and text, made from the project's data on ${esc(DATA.built)}. Nothing here is released.</p>`],
+    methods: ['Methods', `
+      <h2>From catalogue to preface</h2>
+      <ol>
+        <li><b>Translations.</b> Catalogue records flagged as translations: VD18 (German translations, 1701–1800), VD17, and the Leipzig book-fair catalogues (Messkataloge), read by OCR and cleaned.</li>
+        <li><b>Copies.</b> For each edition, a digitized copy: through the catalogue's own links (K10plus), the libraries' IIIF services, and searches checked by a model and by hand.</li>
+        <li><b>Pages.</b> The front matter of each copy, read with the library's OCR, or with our own (Tesseract) where there is none.</li>
+        <li><b>Finding the paratexts.</b> A language model reads the front pages and names the blocks written by the translator. It must quote the text; the quote is checked against the OCR automatically.</li>
+        <li><b>Paratext-sets.</b> The blocks are completed by rules (headings, signatures, short last pages), and a second model reads where each starts and ends. The title page is added.</li>
+        <li><b>Checks.</b> Against 331 prefaces transcribed by hand for an earlier study; then by people, record by record. So far no record here has been checked by a person.</li>
+      </ol>
+      <h2>What to keep in mind</h2>
+      <p>The texts are uncorrected OCR. A catalogue's “translation” flag is not complete, and a copy can be a different volume or edition. A preface can be missed or cut short; the record says how its limits were found. Coverage follows what libraries have digitized.</p>
+      <p class="note">How far each step has got, decade by decade, is below. Settled choices are logged as decisions (D1–D64).</p>`],
+    team: ['Team', `
+      <h2>Project lead</h2>
+      <p><b>David Kretz</b>, Yale University · ORCID <a href="https://orcid.org/${ORCID}">${ORCID}</a></p>
+      <h2>Editorial board and international advisory board</h2>
+      <p class="ph">Planned.</p>
+      <h2>Contributors</h2>
+      <p>Everyone who transcribes, checks or corrects a record is named on it, with their role (CRediT roles; ORCID where given).</p>
+      <h2>Software</h2>
+      <p>The pipeline was written with Claude (Anthropic), credited on every record under “Who did what” together with the models that read the pages.</p>`],
+    data: ['Data & API', `
+      <p>Static first: the site is a set of files, and so is the data. Nothing below is available yet; this is the plan.</p>
+      <h2>Bulk downloads</h2>
+      <table><thead><tr><th>File</th><th>What</th><th>Formats</th><th></th></tr></thead><tbody>
+        <tr><td>translations</td><td>one row per translation (edition): catalogue data, languages, IDs</td><td>CSV, JSON</td><td><span class="status-tag">planned</span></td></tr>
+        <tr><td>paratext-sets</td><td>one row per set: its paratexts, pages, headings, how each was found</td><td>CSV, JSON</td><td><span class="status-tag">planned</span></td></tr>
+        <tr><td>texts</td><td>the paratexts' text, page by page, with line positions on the scan</td><td>TEI P5, plain text, JSON</td><td><span class="status-tag">planned</span></td></tr>
+        <tr><td>persons</td><td>authors, translators, publishers, with authority IDs</td><td>CSV, JSON-LD</td><td><span class="status-tag">planned</span></td></tr>
+        <tr><td>provenance</td><td>who or what made each value (scripts, models, runs, people)</td><td>CSV, PROV-O</td><td><span class="status-tag">planned</span></td></tr>
+      </tbody></table>
+      <p>Each release is versioned and archived with a DOI (Zenodo); cite the release you used.</p>
+      <h2>API</h2>
+      <p>A read-only API without a server: one JSON file per record at a fixed address, plus an index.</p>
+      <table><tbody>
+        <tr><td><code>/api/v1/sets/{id}.json</code></td><td>one paratext-set (example below)</td></tr>
+        <tr><td><code>/api/v1/records/{id}.json</code></td><td>one translation</td></tr>
+        <tr><td><code>/api/v1/index.json</code></td><td>all IDs, with a few fields for filtering</td></tr>
+        <tr><td>IIIF</td><td>the scans through the libraries' own IIIF services; our line positions as W3C Web Annotations</td></tr>
+        <tr><td>SQL</td><td>later, if asked for: a read-only database to query in the browser (Datasette)</td></tr>
+      </tbody></table>
+      <h2>Example: <code>/api/v1/sets/${esc(R[0].pid)}.json</code></h2>
+      <pre class="json">${esc(JSON.stringify(apiRecord(R[0]), null, 2))}</pre>
+      <h2>Licences</h2>
+      <p>Project data: CC BY 4.0 for now (under review). Historical texts: public domain. Scans: as each library states (shown on every record).</p>`],
+    contact: ['Contact', `
+      <p><b>David Kretz</b>, project lead<br><a href="mailto:david.kretz@yale.edu">david.kretz@yale.edu</a> · ORCID <a href="https://orcid.org/${ORCID}">${ORCID}</a></p>
+      <p>To report an error in a record, please give its ID (for example ${esc(R[0].pid)}).</p>`],
+  };
+  const [h, body] = T[id];
+  document.title = `${h} · Transparatext prototype`;
+  app.innerHTML = `<article class="prose"><h1>${esc(h)}</h1>${body}</article>${id === 'methods' ? coverageBlock() : ''}`;
+}
+function apiRecord(r) {
+  const P = r.people || {};
+  return {id: r.pid, type: 'paratext_set', record: r.rid, copy: r.cid, vd18: r.vd_number,
+    title: r.title, year: yearOf(r), place: r.place, publisher: P.publisher || null,
+    source_language: r.orig, target_language: langs(r.lang),
+    authors: (P.authors || []).map(a => ({name: a.name, dates: a.dates, gnd: a.gnd || null})),
+    translators: (P.translators || []).map(t => ({name: t.name, dates: t.dates || null, gnd: t.gnd || null, how_known: P.translator_how})),
+    paratexts: r.blocks.map(b => ({type: b.type.toLowerCase(), writer: b.writer.replace(/^the /, ''), pages: bpp(r, b), heading: b.heading || null, limits: b.limits})),
+    scan: {manifest: r.manifest, rights: r.rights.rights_uri || r.rights.rights_class},
+    text: `/api/v1/texts/${r.pid}.json`, checked_by_person: false};
+}
+
+// ---------------------------------------------------------------- v4: the whole VD18 list, coverage, how sure
+const IX = DATA && DATA.index ? DATA.index.rows.map(a => Object.fromEntries(DATA.index.fields.map((f, i) => [f, a[i]]))) : [];
+const BYPID = new Map(IX.map(x => [x.pid, x]));
+const PID_OF_RID = new Map(IX.map(x => [x.recid, x.pid]));
+const RBYPID = new Map(R.map(r => [r.pid, r]));
+const HARD = (DATA && DATA.hard) || {};
+const TYPES = {preface: 'Preface', note_to_reader: 'Note to the reader', dedication: 'Dedication', postface: 'Postface', note: 'Note', introduction: 'Introduction'};
+const TR_ID = {yes: 'identified', candidate: 'a candidate only', no: 'not identified'};
+const TP_NAMES = {yes: 'named', no: 'not named', initials: 'initials only', unclear: 'unclear', unknown: 'catalogue silent'};
+const TP_HOW = {label: 'on the scan, marked by the library', imprint: 'on the scan, guessed from its text', catalogue: 'not found on the scan'};
+const TR_HOW = {coded: 'coded as translator in the catalogue', phrase: 'named after “übersetzt von” (or the like) in the statement of responsibility',
+  named: 'named in the statement of responsibility, without a translation word before the name', name_only: 'named in the statement of responsibility only; no authority record linked',
+  sole_other: 'the catalogue names no translator; the only other person in the record may be the translator (not assumed)',
+  unnamed: 'the statement of responsibility says the book is translated, without a name', no_statement: 'the catalogue says nothing about who translated it'};
+const decOf = x => x.year ? `${Math.floor(x.year / 10) * 10}s` : 'no year';
+const nfmt = n => Number(n).toLocaleString('en');
+const capf = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+// a page = a crop of its set's one image (pages stacked; p.crop = top, height, strip height, width)
+const setCrop = (box, img, p) => { const [top, h, H, w] = p.crop; box.style.aspectRatio = `${w} / ${h}`; img.src = 'img/' + p.img; img.style.transform = `translateY(-${(top / H * 100).toFixed(4)}%)`; };
+const cropHTML = (p, alt) => { const [top, h, H, w] = p.crop; return `<div class="pgv" style="aspect-ratio:${w} / ${h}"><img src="img/${esc(p.img)}" alt="${esc(alt)}" style="transform:translateY(-${(top / H * 100).toFixed(4)}%)"></div>`; };
+const partsOf = x => { const m = new Map(); typeList(x).forEach(t => m.set(t, (m.get(t) || 0) + 1)); return [...m.entries()].map(([t, n]) => n > 1 ? `${t} (${n})` : t).join(', '); };
+const typeList = x => String(x.types || '').split(/\s+/).filter(Boolean).map(t => TYPES[t] || t);
+const FACETS = [
+  ['decade', 'Decade', x => [decOf(x)], 'key'],
+  ['orig', 'Source language', x => [x.orig || 'not given']],
+  ['place', 'Place of printing', x => [x.place || 'not identified']],
+  ['types', 'Kind of paratext', x => [...new Set(typeList(x))]],
+  ['tr', 'Translator', x => [TR_ID[x.tr_id] || 'not identified']],
+  ['tpn', 'Translator on the title page', x => [TP_NAMES[x.tp_names] || 'catalogue silent']],
+  ['library', 'Scan from', x => [x.library]],
+  ['tp', 'Title page', x => [TP_HOW[x.title_page] || x.title_page]],
+  ['flags', 'Needs a look', x => x.flags.filter(f => f !== 'long').map(f => HARD[f] || f)],
+  ['sample', 'In this preview', x => [x.sample ? 'with scans and text' : 'record only']],
+];
+const sampleMark = x => x.sample ? '<span class="mk scan">scans and text</span>' : '';
+const flagMarks = x => x.flags.filter(f => f !== 'long').map(f => `<span class="mk">${esc(HARD[f] || f)}</span>`).join('');
+
+// coverage: per decade, identified → copy → read → set; the denominator beside every count (PUBLIC.md §2.5)
+function coverageBlock() {
+  const C = DATA.coverage; if (!C) return '';
+  const T = C.total, rows = C.rows.filter(r => r[0] !== 'no year');
+  const W = 1000, H = 230, padL = 46, padB = 26, padT = 8, bw = (W - padL) / rows.length, max = Math.max(...rows.map(r => r[1]));
+  const yv = v => padT + (H - padT - padB) * (1 - v / max);
+  const ticks = [0, 500, 1000, 1500, 2000, 2500, 3000].filter(v => v <= max);
+  const bars = rows.map((r, i) => { const x = padL + i * bw + bw * 0.14, w = bw * 0.72, base = H - padB;
+    const rect = (v, cls, dx, ww) => `<rect class="${cls}" x="${(x + dx).toFixed(1)}" y="${yv(v).toFixed(1)}" width="${ww.toFixed(1)}" height="${Math.max(0, base - yv(v)).toFixed(1)}" rx="3"></rect>`;
+    const pct = r[3] && r[3] ? Math.round(100 * r[4] / Math.max(1, r[3])) : 0;
+    return `<g><title>${r[0]}s: ${nfmt(r[1])} translations in VD18; a copy for ${nfmt(r[2])}; front pages read for ${nfmt(r[3])}; a translator's paratext-set in ${nfmt(r[4])} (${pct}% of those read)</title>
+      ${rect(r[1], 'den', 0, w)}${rect(r[3], 'mid', w * 0.18, w * 0.64)}${rect(r[4], 'num', w * 0.34, w * 0.32)}
+      <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${r[0]}s</text>
+      <text x="${(x + w / 2).toFixed(1)}" y="${(yv(r[4]) - 5).toFixed(1)}" text-anchor="middle" style="fill:var(--ink)">${pct}%</text></g>`; }).join('');
+  const grid = ticks.map(v => `<line x1="${padL}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--rule)"></line><text x="${padL - 8}" y="${yv(v) + 4}" text-anchor="end">${nfmt(v)}</text>`).join('');
+  const step = (v, t) => `<span><b>${nfmt(v)}</b> ${t}</span>`;
+  return `<section class="cov" aria-labelledby="covh"><h2 id="covh">What is here, and what is not</h2>
+    <div class="steps">${step(T[0], C.steps[0])}<i>→</i>${step(T[1], C.steps[1])}<i>→</i>${step(T[2], C.steps[2])}<i>→</i>${step(T[3], C.steps[3])}</div>
+    <div class="bars"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Translations, pages read and paratext-sets found, by decade">${grid}${bars}</svg></div>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--mute) 22%,transparent)"></i>translations in VD18</span><span><i style="background:color-mix(in srgb,var(--mute) 45%,transparent)"></i>front pages read</span><span><i style="background:var(--accent)"></i>a translator's paratext-set found (the percentage is of those read)</span></div>
+    <p class="note">A book without a set here may have no translator's paratext, or one we could not read: the middle bar shows how much of each decade could be read at all. Point at a decade for its numbers.</p>
+    <details class="more"><summary>The numbers as a table</summary><div class="scroll"><table><thead><tr><th>Decade</th><th>Translations</th><th>Copy found</th><th>Pages read</th><th>Set found</th></tr></thead><tbody>${C.rows.map(r => `<tr><td>${esc(r[0])}${r[0] === 'no year' ? '' : 's'}</td>${r.slice(1).map(v => `<td class="y">${nfmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
+  </section>`;
+}
+
+function home(params) {
+  document.title = 'Transparatext prototype';
+  const T = DATA.coverage?.total || [];
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <h1>Translators' prefaces in German books of the eighteenth century</h1>
+        <p class="lede">What translators wrote around their translations: prefaces, dedications, notes to the reader, with the title page. ${nfmt(IX.length)} sets found so far among the ${nfmt(T[0] || 0)} translations listed in the VD18, each with its catalogue record, the scan held by a library, the text read from it, and a record of how sure each step is.</p>
+        <p class="note" style="margin-top:14px"><a href="#methods">How the sets were found, and how much is still missing →</a></p>
+      </div>
+      <aside aria-label="A preface from the sample"><div id="feat"></div></aside>
+    </section>
+    ${M ? '<section class="cov" id="homemap"></section>' : ''}
+    <section class="cov" id="homebrowse"></section>`;
+  const $ = id => document.getElementById(id);
+  const feat = () => { const r = R[Math.floor(Math.random() * R.length)]; if (!r) return; const t = firstPage(r);
+    $('feat').innerHTML = `<div class="kicker">A PREFACE FROM THE SAMPLE</div><div class="feature" style="margin-top:8px">${t.img ? `<a href="#${esc(r.pid)}" class="thumb">${cropHTML(t, 'First page of the preface')}</a>` : '<div class="placeholder">no scan</div>'}
+      <div><h3><a href="#${esc(r.pid)}" style="text-decoration:none">${esc(short(r.title))}</a></h3><p class="note" style="margin:0 0 8px">${esc(r.year)} · from ${esc(r.orig)} · ${esc(r.blocks.map(b => b.type).join(', '))} · scan: ${esc(r.library)}</p>
+      <p class="note" style="margin:0">${esc(r.resp).slice(0, 160)}</p><div class="row"><a class="btn" href="#${esc(r.pid)}" style="text-decoration:none;display:inline-flex;align-items:center">Read it</a><button class="linkbtn" type="button" id="fa">Another</button></div></div></div>
+      <p class="note">${nfmt(R.length)} sets, drawn at random, carry their scans and text in this preview; the others show their record.</p>`;
+    $('fa').addEventListener('click', feat); };
+  feat();
+  if (M) mapPage($('homemap'), true);
+  browse(params, $('homebrowse'), true);
+}
+
+// advanced search: up to three conditions (field + words), all must hold; years; the prefaces' text in the sample
+const SFIELDS = [['all', 'all fields'], ['title', 'title'], ['author', 'author'], ['translator', 'translator, statement of responsibility'],
+  ['place', 'place of printing'], ['publisher', 'publisher'], ['text', "the prefaces' text (sampled sets)"], ['id', 'identifier']];
+const FIELDVAL = {title: x => [x.title], author: x => [x.author], translator: x => [x.translator, x.resp], place: x => [x.place_raw, x.place],
+  publisher: x => [x.publisher], id: x => [x.pid, x.rid, x.vd, x.ppn, x.recid], text: () => []};
+FIELDVAL.all = x => ['title', 'author', 'translator', 'place', 'publisher', 'id'].flatMap(f => FIELDVAL[f](x));
+const FCACHE = new Map();
+const folded = (x, f) => { const k = x.pid + '|' + f; if (!FCACHE.has(k)) FCACHE.set(k, fold(FIELDVAL[f](x).filter(Boolean).join(' '))); return FCACHE.get(k); };
+const markHit = (t, k) => { const [fd, m] = foldMap(t), i = fd.indexOf(k); if (i < 0) return esc(t.slice(0, 120));
+  const a = m[i], z = m[i + k.length - 1] + 1, a0 = Math.max(0, a - 60), z0 = Math.min(t.length, z + 60);
+  return (a0 ? '… ' : '') + esc(t.slice(a0, a)) + '<mark>' + esc(t.slice(a, z)) + '</mark>' + esc(t.slice(z, z0)) + (z0 < t.length ? ' …' : ''); };
+
+function browse(params, host = app, embedded = false) {
+  if (!embedded) document.title = 'Browse · Transparatext prototype';
+  const sel = new Map(FACETS.map(([k]) => [k, new Set(params.getAll(k))]));
+  const conds = [1, 2, 3].map(i => ({f: params.get('f' + i) || 'all', q: params.get('q' + i) || (i === 1 ? params.get('q') || '' : '')}));
+  let nconds = Math.max(1, conds.filter(c => c.q).length), y0 = params.get('y0') || '', y1 = params.get('y1') || '';
+  let pageNo = 0; const open = new Set(), PER = 50;
+  const fieldSel = (i, f) => `<select data-c="${i}" class="cf" aria-label="Field">${SFIELDS.map(([v, l]) => `<option value="${v}"${v === f ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  host.innerHTML = `
+    <section style="padding-top:${embedded ? 0 : 30}px">${embedded ? '<h2>Browse and search</h2>' : '<h1>Browse</h1>'}
+      <p class="lede" style="margin-top:6px">All ${nfmt(IX.length)} paratext-sets found so far in VD18 translations. Search by field, or choose values on the left; every count says how many sets would remain.</p></section>
+    <form class="adv2" id="adv" role="search" aria-label="Advanced search"><div id="conds"></div>
+      <div class="advrow"><button type="button" class="linkbtn" id="addc">+ Add a condition</button>
+      <label class="note">Printed <input id="by0" type="number" inputmode="numeric" placeholder="1700" value="${esc(y0)}" aria-label="Printed from year"> to <input id="by1" type="number" inputmode="numeric" placeholder="1800" value="${esc(y1)}" aria-label="Printed to year"></label>
+      <span class="note">Case, accents and long s (ſ) are ignored. The prefaces' text is uncorrected OCR, searchable for the ${R.length} sampled sets only for now.</span></div></form>
+    <div class="browse"><details class="more" id="fw" open><summary>Filters</summary><aside id="facets" aria-label="Filters"></aside></details><div><div class="resbar"><span class="n" id="n" aria-live="polite"></span><div class="active" id="act"></div></div><div id="res"></div><div class="pager" id="pg"></div></div></div>`;
+  const $ = id => document.getElementById(id);
+  if (window.innerWidth < 860) $('fw').open = false;          // on a phone the results come first
+  const drawConds = () => { $('conds').innerHTML = conds.slice(0, nconds).map((c, i) => `<div class="advrow">${i ? '<span class="note and">and</span>' : ''}${fieldSel(i, c.f)}<input type="search" data-q="${i}" value="${esc(c.q)}" placeholder="${i ? 'more words' : 'Words to find'}" aria-label="Search words ${i + 1}">${i ? `<button type="button" class="linkbtn" data-rm="${i}" aria-label="Remove this condition">remove</button>` : ''}</div>`).join('');
+    $('addc').hidden = nconds >= 3; };
+  drawConds();
+  const yr = () => [+$('by0').value || -Infinity, +$('by1').value || Infinity];
+  const hitText = (x, k) => { const r = RBYPID.get(x.pid); if (!r) return null; for (const p of fullText(r)) if (fold(p.t).includes(k)) return {r, p}; return null; };
+  const passes = (x, skip, hits) => {
+    const [a, b] = yr(); if ((a > -Infinity || b < Infinity) && !(x.year >= a && x.year <= b)) return false;
+    for (const c of conds.slice(0, nconds)) { const k = fold(c.q.trim()); if (!k) continue;
+      if (c.f === 'text') { const h = hitText(x, k); if (!h) return false; if (hits) hits.set(x.pid, [h, k]); }
+      else if (c.f === 'all') { if (!folded(x, 'all').includes(k)) { const h = hitText(x, k); if (!h) return false; if (hits) hits.set(x.pid, [h, k]); } }
+      else if (!folded(x, c.f).includes(k)) return false; }
+    for (const [k, , f] of FACETS) { if (k === skip) continue; const s = sel.get(k); if (s.size && !f(x).some(v => s.has(v))) return false; }
+    return true; };
+  const sync = () => { const p = new URLSearchParams(); conds.slice(0, nconds).forEach((c, i) => { if (c.q) { p.set('q' + (i + 1), c.q); if (c.f !== 'all') p.set('f' + (i + 1), c.f); } });
+    if ($('by0').value) p.set('y0', $('by0').value); if ($('by1').value) p.set('y1', $('by1').value);
+    sel.forEach((s, k) => s.forEach(v => p.append(k, v))); history.replaceState(null, '', '#' + (embedded ? '' : 'browse') + (p.toString() ? '?' + p : '')); };
+  const draw = () => {
+    const hits = new Map(), rows = IX.filter(x => passes(x, null, hits));
+    $('n').innerHTML = `<b>${nfmt(rows.length)}</b> of ${nfmt(IX.length)} sets`;
+    const act = []; sel.forEach((s, k) => s.forEach(v => act.push([k, v])));
+    const anyQ = conds.slice(0, nconds).some(c => c.q) || $('by0').value || $('by1').value;
+    $('act').innerHTML = act.map(([k, v]) => `<button type="button" data-k="${esc(k)}" data-v="${esc(v)}" aria-label="Remove filter ${esc(v)}">${esc(v)} ×</button>`).join('') + (act.length || anyQ ? '<button type="button" id="clr" style="border-color:var(--rule);color:var(--mute)">Clear all</button>' : '');
+    $('facets').innerHTML = FACETS.map(([k, label, f, sortk]) => {
+      const m = new Map(); IX.forEach(x => { if (passes(x, k)) f(x).forEach(v => m.set(v, (m.get(v) || 0) + 1)); });
+      sel.get(k).forEach(v => { if (!m.has(v)) m.set(v, 0); });
+      const vals = [...m.entries()].sort(sortk ? (a, b) => String(a[0]).localeCompare(String(b[0])) : (a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+      const many = vals.length > 8 && !open.has(k);
+      const shown = many ? vals.filter((v, i) => i < 6 || sel.get(k).has(v[0])) : vals;
+      return `<div class="facet"><h3>${esc(label)}</h3>${shown.map(([v, c]) => `<label class="${c ? '' : 'zero'}"><input type="checkbox" data-k="${esc(k)}" value="${esc(v)}" ${sel.get(k).has(v) ? 'checked' : ''}> ${esc(v)}<span class="c">${nfmt(c)}</span></label>`).join('')}${vals.length > 8 ? `<button class="more" type="button" data-open="${esc(k)}">${many ? `All ${vals.length}` : 'Fewer'}</button>` : ''}</div>`; }).join('') +
+      `<p class="note">“Needs a look” lists what the machine could not settle; a person has checked none of these sets yet.</p>`;
+    const pages = Math.max(1, Math.ceil(rows.length / PER)); pageNo = Math.min(pageNo, pages - 1);
+    const part = rows.slice(pageNo * PER, pageNo * PER + PER);
+    const snip = x => { const h = hits.get(x.pid); if (!h) return ''; const [{r, p}, k] = h; return `<a class="hit" href="#${esc(x.pid)}/${r.pages.indexOf(p.p)}" style="text-decoration:none">${p.p.role === 'title' ? 'Title page' : 'p. ' + esc(plabel(p.p.label))}: ${markHit(p.t, k)}</a>`; };
+    $('res').innerHTML = `<div class="scroll"><table class="list"><thead><tr><th>Year</th><th>Title, author, translator</th><th>From</th><th>Parts</th><th>ID</th></tr></thead><tbody>${part.map(x => `<tr><td class="y">${esc(x.year ?? '')}</td><td class="t"><a href="#${esc(x.pid)}">${esc(short(x.title))}</a><div class="r note">${esc([[x.author && nameOrder(x.author.split(' | ')[0]), x.translator ? 'tr. ' + nameOrder(x.translator.split('|')[0]) : ''].filter(Boolean).join(' · ') || x.resp.slice(0, 120), x.place].filter(Boolean).join(' · '))}</div>${snip(x)}<div class="marks">${sampleMark(x)}${flagMarks(x)}</div></td><td>${esc(x.orig)}</td><td class="r">${esc(partsOf(x))}</td><td class="id">${esc(x.pid)}</td></tr>`).join('') || '<tr><td colspan="5" class="none">No set matches.</td></tr>'}</tbody></table></div>`;
+    $('pg').innerHTML = pages > 1 ? `<button type="button" data-p="-1" ${pageNo ? '' : 'disabled'}>‹ Previous</button><span>page ${pageNo + 1} of ${nfmt(pages)}</span><button type="button" data-p="1" ${pageNo < pages - 1 ? '' : 'disabled'}>Next ›</button>` : '';
+    sync();
+  };
+  let tm; const later = () => { clearTimeout(tm); tm = setTimeout(() => { pageNo = 0; draw(); }, 180); };
+  $('adv').addEventListener('submit', e => { e.preventDefault(); pageNo = 0; draw(); });
+  $('adv').addEventListener('input', e => { const t = e.target; if (t.dataset.q !== undefined) { conds[+t.dataset.q].q = t.value; later(); } else if (t.classList.contains('cf')) { conds[+t.dataset.c].f = t.value; later(); } else later(); });
+  $('adv').addEventListener('click', e => { const t = e.target; if (t.id === 'addc') { nconds = Math.min(3, nconds + 1); drawConds(); $('conds').querySelector(`[data-q="${nconds - 1}"]`)?.focus(); }
+    else if (t.dataset.rm) { conds.splice(+t.dataset.rm, 1); conds.push({f: 'all', q: ''}); nconds--; drawConds(); later(); } });
+  $('facets').addEventListener('change', e => { const t = e.target; if (!t.dataset.k) return; const s = sel.get(t.dataset.k); t.checked ? s.add(t.value) : s.delete(t.value); pageNo = 0; draw(); });
+  $('facets').addEventListener('click', e => { const k = e.target.dataset?.open; if (!k) return; open.has(k) ? open.delete(k) : open.add(k); draw(); });
+  $('act').addEventListener('click', e => { const t = e.target; if (t.id === 'clr') { sel.forEach(s => s.clear()); conds.forEach(c => { c.q = ''; c.f = 'all'; }); nconds = 1; $('by0').value = ''; $('by1').value = ''; drawConds(); } else if (t.dataset.k) sel.get(t.dataset.k).delete(t.dataset.v); pageNo = 0; draw(); });
+  $('pg').addEventListener('click', e => { const d = +e.target.dataset?.p; if (d) { pageNo += d; draw(); $('n').scrollIntoView({block: 'start'}); } });
+  draw();
+}
+
+// how sure each step is: one line per step, a word and a sign for its standing (never colour alone)
+const LV = {cat: 'Catalogue', mach: 'Machine', unc: 'Uncertain', miss: 'Missing', ok: 'Checked', no: 'Not yet'};
+function sure(x, r) {
+  if (!x) return '';
+  const vol = r ? r.volume_check : x.vol;
+  const items = [
+    ['A translation', 'cat', `VD18 records it as translated${x.orig ? ' from ' + esc(x.orig) : ''}.`],
+    ['The copy', vol === 'other_volume' ? 'unc' : vol === 'year_match' ? 'mach' : 'cat',
+      vol === 'other_volume' ? 'The scan may be another volume of the work than the one catalogued.' : vol === 'year_match' ? 'One volume of a multi-volume scan, matched to this edition by its year.' : `A scan from ${esc(x.library)}, linked to this edition.`],
+    ["The translator's paratexts", 'mach', r ? `A language model read the front pages and judged ${esc(r.blocks.map(b => b.type.toLowerCase()).join(', '))} to be the translator's; its quote ${r.blocks.every(b => b.verified) ? 'was found in the text automatically' : 'could not always be matched to the text'}.` : `A language model read the front pages and judged ${esc(typeList(x).join(', ').toLowerCase())} to be the translator's, quoting the text.`],
+    ['Where they start and end', x.flags.includes('uncertain_end') ? 'unc' : 'mach',
+      (x.flags.includes('uncertain_end') ? 'The end of a part could not be fixed: it may run on, or stop early.' : 'Each part has a settled end (by rules, and where they were unsure, by a second model).') + (x.flags.includes('earlier') ? ' It begins earlier than the first detection found (D64).' : '')],
+    ['The title page', x.title_page === 'label' ? 'mach' : x.title_page === 'imprint' ? 'unc' : 'miss',
+      x.title_page === 'label' ? "On the scan, where the library's page labels mark it." : x.title_page === 'imprint' ? 'On the scan, guessed from its text (a year and words of the title); may be the wrong page.' : "Not found on the scan; the catalogue's title stands in."],
+    ['Every page read', x.flags.includes('failed') ? 'miss' : 'mach', x.flags.includes('failed') ? 'At least one page could not be fetched from the library; its text is missing.' : 'Every page of the set was fetched and read.'],
+    ['The translator', x.tr_id === 'yes' ? 'cat' : x.tr_id === 'candidate' ? 'unc' : 'miss',
+      (x.translator ? esc(x.translator.split('|').map(nameOrder).join(', ')) + ': ' + esc(TR_HOW[x.tr_how] || 'not known') : esc(capf(TR_HOW[x.tr_how] || 'not known'))) + '.' + (x.tp_names ? ` On the title page: ${esc(TP_NAMES[x.tp_names] || x.tp_names)}.` : '')],
+    ['The text', 'mach', 'Machine-read (OCR), uncorrected.'],
+    ['Checked by a person', 'no', 'Not yet.'],
+  ];
+  return `<section class="sure" aria-labelledby="sureh"><h2 id="sureh">How sure is this record?</h2><ul>${items.map(([k, l, v]) => `<li><span class="k">${k}</span><span class="lvl ${l}">${LV[l]}</span><span class="v">${v}</span></li>`).join('')}</ul>
+    <p class="why">◇ from the catalogue · ○ by machine, not checked · ? uncertain · – missing · ✓ checked by a person</p></section>`;
+}
+
+const k10Link = ppn => ppn ? `https://opac.k10plus.de/DB=2.1/PPNSET?PPN=${encodeURIComponent(ppn)}` : '';
+const copyLink = x => { const m = /(bsb\d{8})/.exec(x.manifest); const first = parseInt(String(x.pages).split(/[- ]/)[0], 10); return m ? `https://www.digitale-sammlungen.de/de/view/${m[1]}?page=${(first || 0) + 1}` : x.manifest; };
+const scanSpan = x => String(x.pages || '').split(' ').map(s => { const [a, b] = s.split('-').map(n => +n + 1); return a === b || !b ? `${a}` : `${a}–${b}`; }).join(', ');
+
+function light(x) {
+  document.title = `${short(x.title)} · Transparatext`;
+  app.innerHTML = `
+    <a class="back" href="#browse">← All prefaces</a>
+    <h1>${esc(short(x.title))}</h1>
+    <div class="resp">${esc(x.resp)}</div>
+    <table class="mtable"><tbody>
+      <tr><th scope="row">Title</th><td>${esc(x.title)}</td></tr>
+      <tr><th scope="row">Author</th><td>${x.author ? esc(nameOrder(x.author.split(' | ')[0])) : '<span class="ph">not named</span>'}</td></tr>
+      <tr><th scope="row">Translator</th><td>${x.translator ? esc(x.translator.split('|').map(nameOrder).join(', ')) : '<span class="ph">not named</span>'}<span class="how">${esc(TR_HOW[x.tr_how] || '')}</span></td></tr>
+      <tr><th scope="row">Publisher</th><td>${esc(x.publisher) || '<span class="ph">not given</span>'}</td></tr>
+      <tr><th scope="row">Place</th><td>${esc(x.place_raw) || '<span class="ph">not given</span>'}${x.place ? `<span class="how">normalized: ${esc(x.place)}</span>` : ''}</td></tr>
+      <tr><th scope="row">Year</th><td>${esc(x.year ?? '')}</td></tr>
+      <tr><th scope="row">Source language</th><td>${esc(x.orig)}</td></tr>
+      <tr><th scope="row">In this paratext-set</th><td>${esc(partsOf(x))} <span class="how">scan images ${esc(scanSpan(x))} · ${nfmt(x.words)} words of OCR text · title page ${esc(TP_HOW[x.title_page] || x.title_page)}</span></td></tr>
+    </tbody></table>
+    ${sure(x)}
+    <section class="noscan"><h2>Scans and text</h2>
+      <p style="margin:0 0 10px">Not carried in this preview: it carries them for ${nfmt(R.length)} sets drawn at random. On the finished site every record shows its pages from the library's own server (IIIF), with the text beside them.</p>
+      <p class="row" style="margin:0"><a href="${esc(copyLink(x))}">See the copy at ${esc(x.library)} →</a><a href="${esc(x.manifest)}" class="note">manifest</a>${x.ppn ? `<a href="${esc(k10Link(x.ppn))}" class="note">K10plus record</a>` : ''}</p></section>
+    <details class="sect" style="margin-top:26px"><summary><h2>Identifiers</h2><span class="gist">${esc(x.pid)}</span></summary><div class="body"><dl>
+      <dt>This preface (paratext-set)</dt><dd class="id">${esc(x.pid)}</dd><dt>Catalogue record</dt><dd class="id">${esc(x.rid)}</dd><dt>VD18</dt><dd>${esc(x.vd)}${x.ppn ? ` (PPN ${esc(x.ppn)})` : ''}</dd></dl></div></details>
+    <details class="sect"><summary><h2>Cite</h2><span class="gist">Transparatext, ${esc(x.pid)}</span></summary><div class="body"><div class="cite">Translator's paratexts, in: ${esc(short(x.title))}. ${esc([x.place_raw, x.publisher].filter(Boolean).join(': '))}${x.place_raw || x.publisher ? ', ' : ''}${esc(x.year ?? '')}. Transparatext, ${esc(x.pid)}. https://transparatext.org/${esc(x.pid)} (prototype, ${esc(DATA.built)}).</div></div></details>`;
+}
+
+function record(r, start) {
+  document.title = `${short(r.title)} · Transparatext`;
+  const tb = r.blocks.map(b => `${b.type} by ${b.writer}, pp. ${bpp(r, b)}`).join('; ');
+  const n = r.pages.length;
+  // parts of the set: the title page, then each block (its first page in r.pages)
+  const parts = [];
+  r.pages.forEach((p, i) => {
+    if (p.role === 'title') { parts.push({i, name: 'Title page?', from: i, to: i}); return; }
+    const b = r.blocks.find(b => p.page >= b.first && p.page <= b.last);
+    const last = parts[parts.length - 1];
+    if (b && last && last.b === b) last.to = i;
+    else parts.push({i, b, name: b ? `${b.type}, ${b.writer.replace(/^the /, '')}` : 'Page', from: i, to: i});
+  });
+  const PART_INK = ['var(--mute)', 'var(--ink)'];
+  const track = parts.map((t, j) => { const a = (t.from / n * 100).toFixed(2), z = ((t.to + 1) / n * 100).toFixed(2); const c = t.name === 'Title page?' ? 'var(--rule)' : (j % 2 ? 'color-mix(in srgb, var(--mute) 30%, transparent)' : 'color-mix(in srgb, var(--mute) 55%, transparent)'); return `${c} ${a}% ${z}%`; }).join(', ');
+  const limits = r.blocks.some(b => b.limits === 'model') ? `; where each part starts and ends was read by model deepseek-v4-flash (prompt ${BOUNDS[r.text_version] || 'tp_bounds'})` : ', rules only';
+  const gist = {
+    why: r.blocks[0].evidence ? `“${short(r.blocks[0].evidence).slice(0, 90)}”` : '',
+    cat: [[r.place, r.publisher].filter(Boolean).join(': '), r.year, r.vd_number].filter(Boolean).join(' · '),
+    ids: r.pid,
+    who: 'Catalogue, library, project resolver, detection model, text assembly; not yet checked by a person',
+    rights: (RIGHTS[r.rights.rights_class] || r.rights.rights_class).replace(/ \(.*\)$/, ''),
+    cite: `Transparatext, ${r.pid}`,
+  };
+  const sect = (k, h, body) => `<details class="sect" data-k="${k}"><summary><h2>${h}</h2><span class="gist">${esc(gist[k])}</span></summary><div class="body">${body}</div></details>`;
+  app.innerHTML = `
+    <a class="back" href="#browse">← All prefaces</a>
+    <h1>${esc(short(r.title))}</h1>
+    <div class="resp">${esc(r.resp)}</div>
+    ${metaTable(r)}
+    ${sure(BYPID.get(r.pid), r)}
+    <p class="why">In this preview with scans and text because: ${esc(r.why)} (seed ${esc(DATA.seed)}).</p>
+    <section class="facing" aria-label="Scan and text">
+      <div class="nav">
+        <div class="navrow" role="toolbar" aria-label="Pages">
+          <button type="button" data-go="first" aria-label="First page" title="First page (Home)">«</button>
+          <button type="button" data-go="-5" aria-label="Back five pages" title="Back five pages">−5</button>
+          <button type="button" data-go="-1" aria-label="Previous page" title="Previous page (←)">‹</button>
+          <div class="where" id="where" aria-live="polite"></div>
+          <button type="button" data-go="+1" aria-label="Next page" title="Next page (→)">›</button>
+          <button type="button" data-go="+5" aria-label="Forward five pages" title="Forward five pages">+5</button>
+          <button type="button" data-go="last" aria-label="Last page" title="Last page (End)">»</button>
+        </div>
+        <input type="range" id="slide" min="0" max="${n - 1}" step="1" value="0" aria-label="Page in this paratext-set" style="--track:linear-gradient(to right, ${track})">
+        <div class="parts" aria-label="Parts of this paratext-set">${parts.map((t, j) => `<button type="button" data-part="${j}">${esc(t.name)}${t.name === 'Title page?' ? '' : ' · ' + (t.from === t.to ? esc(lab(r.pages[t.from])) : esc(lab(r.pages[t.from])) + '–' + esc(plabel(r.pages[t.to].label)))}</button>`).join('')}</div>
+      </div>
+      <div class="scanbox"><div class="scan" id="scan"><div class="pgv" id="pgv"><img id="img" alt=""></div><svg id="ov" preserveAspectRatio="none" aria-hidden="true"></svg><div class="placeholder" id="ph" hidden></div></div></div>
+      <div class="textbox"><div class="text" id="txt" lang="de" tabindex="0" aria-label="Machine-read text of this page"></div></div>
+      <div class="caption cap1"><span id="cap"></span><label><input type="checkbox" id="bx"> Show line boxes</label></div>
+      <p class="status stat1" id="stat"></p>
+    </section>
+    <div class="secthead"><button class="linkbtn" type="button" id="all">Open all sections</button></div>
+    ${sect('why', "Why a translator's preface", `<div>${r.blocks.map(b => `<p style="margin:0 0 10px"><span class="ev">“${esc(b.evidence)}”</span></p><p class="note" style="margin:0 0 14px">Quoted from the text by the detection model (${esc(b.model)}, prompt ${esc(b.prompt)}), which judged pp. ${esc(bpp(r, b))} a ${esc(b.type.toLowerCase())} written by ${esc(b.writer)}. ${b.verified ? 'The quote was found in the OCR text (checked automatically).' : 'The quote could not be matched to the OCR text automatically.'}</p>`).join('')}</div>`)}
+    ${sect('cat', 'Catalogue record', `<dl>
+      <dt>Title</dt><dd>${esc(r.title)}</dd>
+      <dt>Statement of responsibility</dt><dd>${esc(r.resp) || '<span class="none">none</span>'}</dd>
+      <dt>Persons (catalogue)</dt><dd>${esc([r.authors, r.contributors].filter(Boolean).join(' | ')) || '<span class="none">none</span>'}</dd>
+      <dt>Imprint</dt><dd>${esc([r.place, r.publisher, r.year].filter(Boolean).join(', '))}</dd>
+      <dt>Extent</dt><dd>${esc(r.pages_cat) || '<span class="none">not given</span>'}</dd>
+      <dt>Languages</dt><dd>${esc(langs(r.lang))}, translated from ${esc(r.orig)}</dd>
+      <dt>Genre (catalogue)</dt><dd>${esc(r.genre) || '<span class="none">none</span>'}</dd>
+      <dt>VD18</dt><dd>${esc(r.vd_number)} (PPN ${esc(r.vd18)})</dd>
+    </dl>`)}
+    ${sect('ids', 'Identifiers', `<div><dl>
+      <dt>This preface (paratext-set)</dt><dd class="id">${esc(r.pid)}</dd>
+      <dt>Catalogue record</dt><dd class="id">${esc(r.rid)}</dd>
+      <dt>Digitized copy</dt><dd class="id">${esc(r.cid)}</dd>
+      <dt>Copy at the library</dt><dd><a href="${esc(r.viewer)}">${esc(r.library)}</a> · <a href="${esc(r.manifest)}">manifest</a></dd>
+    </dl><p class="note">Permanent and never reused; minted 2026-12-10, not public until the first release.</p></div>`)}
+    ${sect('who', 'Who did what', `<div class="scroll"><table class="who">
+      <thead><tr><th>Step</th><th>By</th><th>When</th></tr></thead><tbody>
+      <tr><td>Catalogued</td><td>VD18 (Verzeichnis der im deutschen Sprachraum erschienenen Drucke des 18. Jahrhunderts), K10plus</td><td class="y">—</td></tr>
+      <tr><td>Scanned${r.pages.some(p => p.src !== 'text') ? ', OCR' : ''}</td><td>${esc(r.library)}${r.rights.attribution && !r.library.includes(r.rights.attribution) ? ` (${esc(r.rights.attribution)})` : ''}</td><td class="y">—</td></tr>
+      <tr><td>Copy found</td><td>Project resolver: the edition's catalogue record (K10plus) or the project's copy search links this scan (<code>resolver/</code>)</td><td class="y">—</td></tr>
+      <tr><td>Preface found</td><td>Model ${esc(r.blocks[0].model)}, prompt ${esc(r.blocks[0].prompt)} (run ${esc(r.blocks[0].run)})</td><td class="y">${esc(runDate(r.blocks[0].run))}</td></tr>
+      <tr><td>Text assembled</td><td>Project script <code>pipeline/tp_texts.py</code> ${esc(r.text_version)}${esc(limits)}; title page by ${esc(r.title_found_by)}</td><td class="y">2026-12</td></tr>
+      <tr><td>Checked by a person</td><td class="none">not yet</td><td class="y">—</td></tr>
+      </tbody></table></div>`)}
+    ${sect('rights', 'Rights', `<dl>
+      <dt>Scans</dt><dd>${esc(RIGHTS[r.rights.rights_class] || r.rights.rights_class)}${r.rights.rights_uri ? ` · <a href="${esc(r.rights.rights_uri)}">statement</a>` : ''}. Stated by the library in the IIIF manifest.</dd>
+      <dt>The ${esc(r.year)} text</dt><dd>In the public domain.</dd>
+      <dt>Project data</dt><dd>CC BY 4.0 for now (decision D12); the licence is under review.</dd>
+    </dl>`)}
+    ${sect('cite', 'Cite', `<div><div class="cite" id="cite"></div><div class="row"><button class="btn" type="button" id="cp">Copy citation</button><span class="note" id="cpd" aria-live="polite"></span></div></div>`)}`;
+  const $ = id => document.getElementById(id);
+  $('cite').textContent = `Translator's preface, in: ${short(r.title)}. ${r.resp ? r.resp + '. ' : ''}${[r.place, r.publisher].filter(Boolean).join(': ')}${r.place || r.publisher ? ', ' : ''}${r.year}, pp. ${span(r)}. Transparatext, ${r.pid}. https://transparatext.org/${r.pid} (prototype, ${DATA.built}).`;
+  $('cp').addEventListener('click', () => {
+    const out = $('cpd');
+    try { navigator.clipboard.writeText($('cite').textContent).then(() => { out.textContent = 'Copied.'; }, () => { out.textContent = 'Select the text to copy it.'; }); }
+    catch (e) { out.textContent = 'Select the text to copy it.'; }
+  });
+  const ds = [...document.querySelectorAll('details.sect')];
+  const syncAll = () => { $('all').textContent = ds.every(d => d.open) ? 'Close all sections' : 'Open all sections'; };
+  $('all').addEventListener('click', () => { const open = !ds.every(d => d.open); ds.forEach(d => { d.open = open; }); syncAll(); });
+  ds.forEach(d => d.addEventListener('toggle', syncAll));
+  const img = $('img'), ov = $('ov'), txt = $('txt'), cap = $('cap'), scan = $('scan'), slide = $('slide'), where = $('where');
+  const go = [...document.querySelectorAll('[data-go]')], pb = [...document.querySelectorAll('[data-part]')];
+  $('bx').addEventListener('change', e => scan.classList.toggle('boxes', e.target.checked));
+  const light = (i, on, scroll) => {
+    ov.querySelector(`rect[data-i="${i}"]`)?.classList.toggle('on', on);
+    const l = txt.querySelector(`.ln[data-i="${i}"]`);
+    if (l) { l.classList.toggle('on', on); if (on && scroll) l.scrollIntoView({block: 'nearest'}); }
+  };
+  let cur = 0;
+  const show = i => {
+    i = Math.max(0, Math.min(n - 1, i));
+    cur = i;
+    const p = r.pages[i], o = p.ocr || {lines: []};
+    history.replaceState(null, '', `#${r.pid}/${i}`);
+    slide.value = i;
+    const part = parts.findIndex(t => i >= t.from && i <= t.to);
+    pb.forEach((b, j) => b.setAttribute('aria-current', String(j === part)));
+    go.forEach(b => { const g = b.dataset.go; b.disabled = (g === 'first' || g.startsWith('-')) ? i === 0 : i === n - 1; });
+    where.innerHTML = `<b>${esc(p.role === 'title' ? 'Title page?' : 'Page ' + plabel(p.label))}</b> · ${i + 1} of ${n}`;
+    const ph = $('ph');
+    img.hidden = !p.img; ph.hidden = !!p.img;
+    $('pgv').hidden = !p.img;
+    if (p.img) { setCrop($('pgv'), img, p); img.alt = (p.role === 'title' ? 'Page the machine took for the title page' : 'Page ' + plabel(p.label)) + ' of ' + short(r.title); }
+    else ph.innerHTML = `<div>${p.capped ? `This preview carries the first ${DATA.max_img} scans of a set; the finished site shows every page from the library's server.` : 'No scan of this page could be fetched for the preview.'}<br><br><a href="${esc(p.viewer || r.viewer)}">See this page at ${esc(r.library)} →</a></div>`;
+    const boxes = o.w > 0 && o.h > 0;
+    ov.setAttribute('viewBox', boxes ? `0 0 ${o.w} ${o.h}` : '0 0 1 1');
+    ov.innerHTML = boxes ? o.lines.map((l, k) => `<rect data-i="${k}" x="${+l[0]}" y="${+l[1]}" width="${+l[2]}" height="${+l[3]}"></rect>`).join('') : '';
+    txt.innerHTML = o.lines.map((l, k) => `<span class="ln" data-i="${k}">${esc(l[4])}</span>`).join('') || '<span class="none">No text on this page.</span>';
+    txt.scrollTop = 0;
+    cap.innerHTML = `${esc(p.role === 'title' ? 'Taken for the title page by the machine, not checked' : 'Page ' + plabel(p.label))} · scan image ${p.page + 1} · ${o.lines.length} lines${boxes ? '' : ' (no positions)'} · <a href="${esc(p.viewer || r.viewer)}">at the library</a>`;
+    $('stat').textContent = boxes ? "Machine-read text (the library's OCR), uncorrected, line by line as printed. Point at a line to find it on the scan. Not yet checked by a person."
+      : 'Machine-read text as the pipeline read it, uncorrected. Where each line sits on the scan is not known for this page (the text is our own OCR, or the library gives no positions). Not yet checked by a person.';
+    $('bx').disabled = !boxes;
+  };
+  go.forEach(b => b.addEventListener('click', () => { const g = b.dataset.go; show(g === 'first' ? 0 : g === 'last' ? n - 1 : cur + +g); }));
+  pb.forEach(b => b.addEventListener('click', () => show(parts[+b.dataset.part].from)));
+  slide.addEventListener('input', () => show(+slide.value));
+  document.onkeydown = e => {
+    if (e.target.closest('input, select, textarea, summary') || e.altKey || e.metaKey || e.ctrlKey || !document.getElementById('slide')) return;
+    const k = {ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5}[e.key];
+    if (k) { e.preventDefault(); show(cur + k); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(n - 1); }
+  };
+  ov.addEventListener('mouseover', e => { const i = e.target.dataset?.i; if (i !== undefined) light(i, true, true); });
+  ov.addEventListener('mouseout', e => { const i = e.target.dataset?.i; if (i !== undefined) light(i, false); });
+  txt.addEventListener('mouseover', e => { const i = e.target.dataset?.i; if (i !== undefined) light(i, true); });
+  txt.addEventListener('mouseout', e => { const i = e.target.dataset?.i; if (i !== undefined) light(i, false); });
+  const first = r.pages.findIndex(p => p.role !== 'title');
+  show(Number.isInteger(start) && start >= 0 && start < n ? start : (first >= 0 ? first : 0));
+}
+
+const PAGES = ['about', 'methods', 'team', 'data', 'contact'];
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const [path, query] = h.split('?');
+  const [id, pg] = path.split('/');
+  const r = RBYPID.get(id), x = BYPID.get(id);
+  document.querySelectorAll('.sitenav a').forEach(a => { const t = a.getAttribute('href').slice(1); const on = t === id || (t === 'browse' && (r || x)); a.toggleAttribute('aria-current', !!on); if (on) a.setAttribute('aria-current', 'page'); });
+  if (r && document.getElementById('slide') && document.title.startsWith(short(r.title))) return;
+  document.onkeydown = null;
+  if (r) record(r, pg === undefined ? undefined : +pg);
+  else if (x) light(x);
+  else if (id === 'browse') browse(new URLSearchParams(location.hash.split('?')[1] || ''));
+  else if (id === 'map' && M) mapPage();
+  else if (PAGES.includes(id)) page(id);
+  else home(new URLSearchParams(location.hash.split('?')[1] || ''));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

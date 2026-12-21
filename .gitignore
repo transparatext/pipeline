@@ -1,0 +1,48 @@
+# Large files and downloads (back up separately; commit manifests instead)
+cache/
+/cache
+# (also a symlink named cache, when the cache lives on an external drive: 2026-12-11)
+
+# Secrets
+.env
+
+# Built database
+db/*.sqlite
+db/*.sqlite3
+db/*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Notebooks / editors / OS
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+~$*
+
+# Regenerable in a minute from mk_entries_* (pipeline/mk_compare.py)
+data/interim/mk_compare_full_*.csv
+data/interim/mk_entries_bounded_v1.csv
+
+# Public-site prototype output (images, built page)
+public/prototype/build/
+runs/tracker.lock
+runs/tracker.tmp
+public/export_build/
+public/site/dist/
+public/site/.wrangler/
+
+# Code repository: a movement's data live in its own private repository (TRANSPARATEXT_DATA), never here
+/data/
+/runs/
+/reports/
+/codebook/
+/RUNS.md
+/public/export_build/
+/public/sample_export/
