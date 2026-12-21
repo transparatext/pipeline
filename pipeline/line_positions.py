@@ -25,7 +25,10 @@ Check: positions are kept only if their line texts match the cached text (`ocr_l
 (`match`). A mismatch keeps nothing (the page stays without positions; the log says so).
 Output: cache/ocr/<copy>/<page>.lines.json; data/interim/line_positions.csv (one row per page tried: route, status,
 match, lines, page size; resumable: pages with a line file, or with a final status, are skipped; `--retry` tries the
-final ones again; errors are always tried again).
+final ones again; errors and pages without cached text are always tried again).
+Cache guard (2026-12-21): the run stops (exit 3, nothing recorded for the rest) if the OCR cache folder goes missing,
+e.g. an external drive drops; a page without text counts as `no_text` only while the cache is there. Before this,
+a drive that dropped mid-run marked 19,477 MDZ pages `no_text` in 3 seconds, and they were skipped as finished.
 Pilot (D66): books in a fixed random order; after 10% the run checks itself (`pilot_checks`) and goes on or stops.
 Requests: resolver.net (polite per host). Cost $0 (no model calls).
 """
@@ -56,7 +59,7 @@ ROUTES = ("ia_item", "ia_mirror", "library", "tesseract", "mdz")
 DEFAULT_ROUTES = ("ia_item", "ia_mirror", "library", "tesseract")
 KEEP = {"tesseract": 0.80}            # least word-sequence match to keep positions; other routes KEEP_DEFAULT
 KEEP_DEFAULT = 0.90
-FINAL = {"saved", "mismatch", "no_source", "empty", "no_text"}
+FINAL = {"saved", "mismatch", "no_source", "empty"}    # no_text is not final: re-checking costs a file look, no request
 CORPORA = ("vd18", "vd17", "mk", "tpdp")
 SEED = 20261214
 
@@ -124,7 +127,42 @@ def set_items(corpora) -> dict[str, list[tuple[int, str, str]]]:
     return {m: sorted(v.values()) for m, v in out.items()}
 
 
+def plan_work(items: dict[str, list[tuple[int, str, str]]], done: set[tuple[str, int]], routes
+              ) -> tuple[Counter, list[tuple[str, list[tuple[int, str, str]]]]]:
+    """(pages by state for the log: `have` a line file, `final` a final status without one, else their route;
+    the books to do with only their pages on the run's routes). A book with nothing on the routes is left out, so
+    the pilot judges only books that are tried."""
+    plan: Counter = Counter()
+    work = []
+    for man, its in items.items():
+        d = CACHE_OCR / ocr_key(man)
+        todo = []
+        for x in its:
+            if ocr_lines.path(d, x[0]).exists():
+                plan["have"] += 1
+            elif (man, x[0]) in done:
+                plan["final"] += 1
+            else:
+                rt = route(man, d, x[0])
+                plan[rt] += 1
+                if rt in routes:
+                    todo.append(x)
+        if todo:
+            work.append((man, todo))
+    return plan, work
+
+
 # ---------------------------------------------------------------- fetching positions, per route
+
+class CacheGone(RuntimeError):
+    """The OCR cache folder is not there (an external drive unplugged or asleep): stop, record nothing."""
+
+
+def check_cache() -> None:
+    if not CACHE_OCR.is_dir():
+        raise CacheGone(f"the OCR cache {CACHE_OCR} is not reachable (is the external drive plugged in and "
+                        f"mounted?); nothing recorded for the pages left")
+
 
 class Book:
     """One copy's pages to do; fetches what the routes need once per book."""
@@ -214,6 +252,8 @@ def do_book(manifest: str, items: list[tuple[int, str, str]], routes, ia_off: in
         rt = route(manifest, book.dir, page)
         if rt not in routes:
             continue
+        if text is None:
+            check_cache()                               # a missing text is believed only while the cache is there
         if text is None or not text.strip():
             rows.append({**row, "route": rt, "status": "no_text" if text is None else "empty"})
             continue
@@ -253,6 +293,8 @@ def pilot_checks(rows: list[dict]) -> list:
     from pipeline.pilot import Check, share
     tried = [r for r in rows if r["status"] not in ("empty", "no_text")]
     n = len(tried)
+    if not n:                                         # nothing to judge is a stop, said plainly (not "median 0.000")
+        return [Check("pages tried (with cached text, on the run's routes)", f"0 of {len(rows)} rows", False, "≥ 1")]
     err = sum(r["status"].startswith("error") for r in tried)
     saved = [r for r in tried if r["status"] == "saved"]
     med = statistics.median([r["match"] for r in saved]) if saved else 0.0
@@ -306,6 +348,10 @@ def main() -> None:
         from pipeline.ocr_pages import LANG, tesseract_info
         tess = tesseract_info(LANG)
         log(f"Tesseract {tess['version']} ({LANG}); the pages were OCR'd with the version in their run's meta.json")
+    try:
+        check_cache()
+    except CacheGone as exc:
+        raise SystemExit(f"STOP: {exc}") from None
     items = set_items(a.corpus)
     done: set[tuple[str, int]] = set()
     if OUT.exists() and OUT.stat().st_size:
@@ -313,22 +359,11 @@ def main() -> None:
         fin = old[old.status.isin(FINAL)] if not a.retry else old[old.status == "saved"]
         done = set(zip(fin.manifest, fin.page.astype(int)))
     offs = ia_offsets()
-    plan: Counter = Counter()
-    work = []
-    for man, its in items.items():
-        d = CACHE_OCR / ocr_key(man)
-        todo = [x for x in its if (man, x[0]) not in done and not ocr_lines.path(d, x[0]).exists()]
-        if not todo:
-            plan["have"] += len(its)
-            continue
-        plan["have"] += len(its) - len(todo)
-        for x in todo:
-            plan[route(man, d, x[0])] += 1
-        work.append((man, todo))
+    plan, work = plan_work(items, done, set(a.routes))
     random.Random(SEED).shuffle(work)                     # fixed random order: the pilot's 10% is a fair sample
     if a.limit:
         work = work[:a.limit]
-    total = sum(sum(1 for x in t if route(m, CACHE_OCR / ocr_key(m), x[0]) in a.routes) for m, t in work)
+    total = sum(len(t) for _, t in work)
     log(f"line_positions {' '.join(a.corpus)}: {sum(len(v) for v in items.values())} set pages in "
         f"{len(items)} copies; by route: " + ", ".join(f"{k} {v}" for k, v in sorted(plan.items()))
         + f"; this run: routes {' '.join(a.routes)}, {len(work)} books, ≤ {total} pages; $0 (no model calls); "
@@ -345,6 +380,12 @@ def main() -> None:
         for fut in as_completed(futs):
             try:
                 rows = fut.result()
+            except CacheGone as exc:
+                log(f"STOP: {exc}. Plug the drive in, check `ls cache/ocr | head`, and run the same command again.")
+                meta.update(status=dict(tally), stopped="cache gone")
+                (run_dir / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise SystemExit(3) from None
             except Exception as exc:  # noqa: BLE001 — one book's failure is logged; its pages are tried next run
                 log(f"{futs[fut]}: {type(exc).__name__}: {exc}")
                 rows = []

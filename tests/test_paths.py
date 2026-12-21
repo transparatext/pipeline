@@ -53,3 +53,15 @@ def test_no_module_hardwires_the_data_folder():
                 re.search(r"__file__\).*parents\[\d\]\s*/\s*[\"'](data|runs|reports|cache|codebook)", s):
             bad.append(rel)
     assert not bad, f"use `from pipeline.paths import DATA as ROOT` in: {bad}"
+
+
+def test_scripts_run_by_file_path():
+    """A script that imports nothing of ours but `pipeline.paths` ran as `python scripts/<name>.py` before the data
+    setting existed; it must still find the `pipeline` package that way, from any folder."""
+    bad = []
+    for f in sorted(glob.glob(str(CODE / "scripts" / "*.py"))):
+        s = Path(f).read_text(encoding="utf-8")
+        m = re.search(r"^from (pipeline|resolver|public|scripts)[. ]", s, re.M)
+        if m and s[m.start():].startswith("from pipeline.paths") and "sys.path.insert(0" not in s[:m.start()]:
+            bad.append(Path(f).name)
+    assert not bad, f"add the sys.path line before the first `from pipeline` import in: {bad}"

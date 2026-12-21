@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from pipeline import line_positions as lp
 from pipeline import ocr_lines
 from resolver import ia_items, ia_text
@@ -118,3 +120,47 @@ def test_ia_items_write_cache_saves_djvu_positions(tmp_path, monkeypatch):
     d = tmp_path / ia_items.ocr_key(man)
     assert json.loads((d / "0000.lines.json").read_text())["from"] == "ia"
     assert not (d / "0001.lines.json").exists() and (d / "0001.head.txt").exists()
+
+
+MDZ = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb10292792/manifest"
+
+
+def test_no_text_is_not_final():
+    """A page without cached text is looked at again next run (a dropped drive marked 19,477 so, 2026-12-21)."""
+    assert "no_text" not in lp.FINAL and {"saved", "mismatch", "no_source"} <= lp.FINAL
+
+
+def test_do_book_stops_when_the_cache_is_gone(tmp_path, monkeypatch):
+    gone = tmp_path / "drive" / "ocr"                      # never made: the drive is not mounted
+    monkeypatch.setattr(lp, "CACHE_OCR", gone)
+    with pytest.raises(lp.CacheGone):                     # stops the run; records no no_text, fetches nothing
+        lp.do_book(MDZ, [(3, "vd18", "r")], {"mdz"})
+
+
+def test_do_book_no_text_while_the_cache_is_there(tmp_path, monkeypatch):
+    monkeypatch.setattr(lp, "CACHE_OCR", tmp_path)
+    (tmp_path / lp.ocr_key(MDZ)).mkdir()
+    rows = lp.do_book(MDZ, [(3, "vd18", "r")], {"mdz"})
+    assert [r["status"] for r in rows] == ["no_text"]
+
+
+def test_plan_work_keeps_only_books_on_the_runs_routes(tmp_path, monkeypatch):
+    """The 2026-12-21 pilot judged 67 books whose pages were all on other routes (0 rows, 'median 0.000')."""
+    monkeypatch.setattr(lp, "CACHE_OCR", tmp_path)
+    other = "https://iiif.slub-dresden.de/x/manifest.json"
+    for m in (MDZ, other):
+        (tmp_path / lp.ocr_key(m)).mkdir()
+    d = tmp_path / lp.ocr_key(MDZ)
+    (d / "0001.lines.json").write_text("{}")
+    (d / "0002.head.txt").write_text("")                   # tesseract route
+    (tmp_path / lp.ocr_key(other) / "0000.head.txt").write_text("")
+    items = {MDZ: [(1, "vd18", "a"), (2, "vd18", "a"), (3, "vd18", "a"), (4, "vd18", "a")],
+             other: [(0, "vd18", "b")]}
+    plan, work = lp.plan_work(items, {(MDZ, 4)}, {"mdz"})
+    assert plan == {"have": 1, "final": 1, "tesseract": 2, "mdz": 1}
+    assert work == [(MDZ, [(3, "vd18", "a")])]
+
+
+def test_pilot_with_nothing_tried_says_so():
+    checks = lp.pilot_checks([{"status": "no_text", "route": "mdz"}])
+    assert len(checks) == 1 and not checks[0].ok and "tried" in checks[0].name

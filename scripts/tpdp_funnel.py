@@ -14,6 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # also runnable as `python scripts/<name>.py`
 from pipeline.paths import DATA as ROOT  # the data folder (pipeline.paths)
 I = ROOT / "data" / "interim"
 OCR_PROVIDERS = {"BSB München (MDZ)", "SBB Berlin"}          # existing OCR (survey: MDZ 24/24, SBB 5/6)

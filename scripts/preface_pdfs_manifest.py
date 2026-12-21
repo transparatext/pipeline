@@ -19,6 +19,9 @@ from pathlib import Path
 import pandas as pd
 from pypdf import PdfReader
 
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # also runnable as `python scripts/<name>.py`
 from pipeline.paths import DATA as ROOT  # the data folder (pipeline.paths)
 DEFAULT_DIR = ROOT / "cache/preface_pdfs"
 OUT = ROOT / "data/interim/preface_pdfs_manifest.csv"

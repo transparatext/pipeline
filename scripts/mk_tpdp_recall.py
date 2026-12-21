@@ -28,6 +28,9 @@ from pipeline.mk_bounds import catalogue
 from pipeline.mk_segment import joined
 from pipeline.mk_variant import pass_b_frame
 
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # also runnable as `python scripts/<name>.py`
 from pipeline.paths import DATA as ROOT  # the data folder (pipeline.paths)
 FIELDS = ROOT / "data/interim/mk_fields_v6_deepseek-v4-flash.csv"
 DECISIONS = ROOT / "data/interim/mk_decisions_v4.csv"

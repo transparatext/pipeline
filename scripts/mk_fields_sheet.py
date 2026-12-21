@@ -10,6 +10,9 @@ import pandas as pd
 
 from pipeline.mk_fields import load_entries, render
 
+import sys as _sys  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # also runnable as `python scripts/<name>.py`
 from pipeline.paths import DATA as ROOT  # the data folder (pipeline.paths)
 SEED = 1830
 CHECK = ["author", "author_inferred", "title", "translator", "translation_statement", "source_language",

@@ -46,6 +46,16 @@ leftover `tt_ocr_*` temp folders, Trash;
 `scripts.cache_compress` gzips old catalogue/manifest files. The lasting fix: the cache on an external drive (a
 symlink `cache` → the drive; git ignores it), with the drive plugged in whenever runs go.
 
+## The external cache drive drops mid-run (2026-12-21)
+
+At 15:18 CET on 2026-12-21 the laptop lost the network and the cache drive at once (a USB hub or dock coming loose
+would do both; a guess). The `cache` symlink then dangled: `mkdir` raised `FileExistsError: .../cache`, and every page
+text read as missing, so `line_positions --routes mdz` marked 19,477 pages `no_text` in 3 seconds, finished "done",
+and the next run skipped them as final (its plan showed 4 MDZ pages; its pilot judged 0 rows: "median 0.000").
+Fixed: `line_positions` stops (exit 3) when `cache/ocr` is gone and `no_text` is no longer final. Other runs going at
+the time may have logged errors that were really the drive: check their error counts after such a drop, and run
+`ls cache/ocr | head` before relaunching. Runs that read the cache without such a guard are still exposed.
+
 ## RUNS.md says a run is running, but it is not (2026-12-14)
 
 A run killed with `pkill -f` (SIGTERM) or by closing its terminal tab (SIGHUP) ended without its exit hooks, so
