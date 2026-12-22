@@ -164,3 +164,14 @@ def test_plan_work_keeps_only_books_on_the_runs_routes(tmp_path, monkeypatch):
 def test_pilot_with_nothing_tried_says_so():
     checks = lp.pilot_checks([{"status": "no_text", "route": "mdz"}])
     assert len(checks) == 1 and not checks[0].ok and "tried" in checks[0].name
+
+
+def test_set_items_stops_plainly_on_a_texts_file_being_written(tmp_path, monkeypatch):
+    """tp_texts appends a gzip member while it runs; a reader then hits EOFError (2026-12-21 22:20 CET)."""
+    import gzip
+    monkeypatch.setattr(lp, "INTERIM", tmp_path)
+    (tmp_path / "tp_texts").mkdir()
+    whole = gzip.compress(b'{"record_id": "r", "manifest": "m", "blocks": []}\n')
+    (tmp_path / "tp_texts" / "mk_texts.jsonl.gz").write_bytes(whole[:-6])
+    with pytest.raises(SystemExit, match="tp_texts --corpus mk running"):
+        lp.set_items(["mk"])

@@ -1,0 +1,9 @@
+# This movement's model budget, read by `uv run python -m pipeline.costs` (P-D1: the movement pays for its own
+# OpenRouter key). Movement lead: change these to suit you; they only make the cost report warn, they stop nothing.
+# (The hard stop is the monthly limit you set on the key itself at openrouter.ai.)
+payer = "<movement lead>"            # agrees to runs over ask_over_usd, and to going over the aim
+aim_usd = 10.0             # TO SET BY THE MOVEMENT LEAD: what you mean to spend
+aim_per = "month"          # "month" (calendar, UTC) or "week" (ISO, UTC)
+experiment_pot_usd = 5.0   # of the aim, for pilots and samples
+flag_every_usd = 10.0      # a note each time the total crosses a multiple of this
+ask_over_usd = 5.0         # P-D1: a run over this is agreed with the payer first
