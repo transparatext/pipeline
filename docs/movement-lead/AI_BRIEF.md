@@ -31,8 +31,7 @@ Check what is installed before installing anything, and ask the lead before each
    (`transparatext/movement-<movement>`, private). Sign in through the GitHub CLI (`gh auth login`) or the
    credential prompt on first clone. If the data repository doesn't exist yet, make the folder locally from
    [`movements/_template/`](../../movements/_template/) and connect it once David has made the repository.
-4. **Code:** `git clone https://github.com/transparatext/pipeline.git` into `~/Transparatext/` (while the code
-   repository is still private, the lead needs read access to it too: ask David), then
+4. **Code:** `git clone https://github.com/transparatext/pipeline.git` into `~/Transparatext/`, then
    `uv sync` inside it, then `uv run pytest` (tests that need German data are skipped; everything else must pass).
 5. **Data:** clone the movement's repository beside it. If it is empty, copy in everything from
    `pipeline/movements/_template/` and fill in the movement's name in `CLAUDE.md` and `CHARTER.md`.
