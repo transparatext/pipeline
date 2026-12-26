@@ -252,7 +252,7 @@ def main() -> None:
     if a.sample:
         entries = random.Random(SEED).sample(entries, a.sample)
     elif a.ids:
-        want = set(Path(a.ids).read_text().split())
+        want = set(Path(a.ids).read_text(encoding="utf-8").split())
         entries = [e for e in entries if e["entry_id"] in want]
     out = out_path(a.model)
     system, _ = load_prompt(PROMPT, PROMPT_VERSION)
@@ -260,7 +260,7 @@ def main() -> None:
     if a.keep_matching:
         repair_tail(out)
         stamp = out.with_suffix(".inputs.json")
-        if stamp.exists() and json.loads(stamp.read_text()).get("prompt_sha256") != sha256(system):
+        if stamp.exists() and json.loads(stamp.read_text(encoding="utf-8")).get("prompt_sha256") != sha256(system):
             raise SystemExit("the prompt changed since this output was started: --keep-matching does not mix prompts")
         drop_stale(out, set(all_ids))
         force = True

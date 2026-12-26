@@ -20,7 +20,7 @@ def _data(env: dict, cwd: Path = CODE) -> str:
 
 def test_default_is_the_code_folder(monkeypatch):
     monkeypatch.delenv("TRANSPARATEXT_DATA", raising=False)
-    if (CODE / ".env").exists() and "TRANSPARATEXT_DATA" in (CODE / ".env").read_text(errors="replace"):
+    if (CODE / ".env").exists() and "TRANSPARATEXT_DATA" in (CODE / ".env").read_text(errors="replace", encoding="utf-8"):
         pytest.skip("this clone sets TRANSPARATEXT_DATA in its .env")
     assert paths.data_root() == CODE
 
@@ -35,7 +35,7 @@ def test_missing_folder_stops(tmp_path):
 
 def test_env_file_line_is_read(tmp_path, monkeypatch):
     env = tmp_path / ".env"
-    env.write_text(f"OPENROUTER_API_KEY=x\nexport TRANSPARATEXT_DATA='{tmp_path}'  # the Italian data\n")
+    env.write_text(f"OPENROUTER_API_KEY=x\nexport TRANSPARATEXT_DATA='{tmp_path}'  # the Italian data\n", encoding="utf-8")
     monkeypatch.setattr(paths, "CODE", tmp_path)
     monkeypatch.delenv("TRANSPARATEXT_DATA", raising=False)
     assert paths.data_root() == tmp_path.resolve()

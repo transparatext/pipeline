@@ -14,7 +14,7 @@ def test_repair_truncated_tail(tmp_path):
 
 def test_changed_prompt_is_refused(tmp_path):
     f = tmp_path / "out.csv"
-    f.write_text("window\nw1\n")
+    f.write_text("window\nw1\n", encoding="utf-8")
     mk.check_inputs(f, "p1", "w1", force=False)          # first run: stamp written
     mk.check_inputs(f, "p1", "w1", force=False)          # same inputs: fine
     with pytest.raises(SystemExit):

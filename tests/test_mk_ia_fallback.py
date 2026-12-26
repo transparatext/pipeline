@@ -36,7 +36,7 @@ def setup(tmp_path, monkeypatch, rows):
 
 
 def finish(runs):
-    (runs / "20260101T000000Z_mk_k10_search/meta.json").write_text(json.dumps({"finished": "x"}))
+    (runs / "20260101T000000Z_mk_k10_search/meta.json").write_text(json.dumps({"finished": "x"}), encoding="utf-8")
 
 
 def test_follow_picks_up_new_editions_and_stops_when_k10_finished(tmp_path, monkeypatch):
@@ -47,12 +47,12 @@ def test_follow_picks_up_new_editions_and_stops_when_k10_finished(tmp_path, monk
     def fake_sleep(_):
         calls["n"] += 1
         if calls["n"] == 1:  # mk_k10_search appends two editions, the last line still half-written
-            with open(k10, "a") as fh:
+            with open(k10, "a", encoding="utf-8") as fh:
                 pd.DataFrame([k10_row("e3", status="none"), k10_row("e4")], columns=K10_COLS).to_csv(
                     fh, header=False, index=False)
                 fh.write("e5,e5,17")
         elif calls["n"] == 2:  # the line is completed and the run finishes
-            with open(k10, "a") as fh:
+            with open(k10, "a", encoding="utf-8") as fh:
                 fh.write("90,probable,0,re5,A,,T e5,,,re5,re5\n")
             finish(runs)
     monkeypatch.setattr(f.time, "sleep", fake_sleep)
@@ -64,7 +64,7 @@ def test_follow_picks_up_new_editions_and_stops_when_k10_finished(tmp_path, monk
 
 def _fin(runs):
     d = max(runs.glob("*_mk_k10_search")) / "meta.json"
-    return d.exists() and "finished" in json.loads(d.read_text())
+    return d.exists() and "finished" in json.loads(d.read_text(encoding="utf-8"))
 
 
 def test_follow_stops_after_idle_limit(tmp_path, monkeypatch):

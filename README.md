@@ -58,4 +58,7 @@ uv run pytest            # tests that need the German data are skipped here
 
 ## Licence
 
-Code: MIT (`LICENSE`). Data and transcriptions published by the project: CC BY 4.0.
+Code: MIT (`LICENSE`). What the project publishes: texts (transcriptions, OCR text, corrections, translations and
+other writing) under CC BY-NC 4.0; catalogue records, person data and other metadata under CC0 1.0. Scans are never
+the project's: each library's own terms apply. The licences claim nothing where no rights exist (the historical texts
+themselves are public domain).

@@ -83,7 +83,7 @@ def _locked():
     """Two runs in two tabs may change the tracker at once: hold a lock file while reading and writing it."""
     lock = TRACKER.with_suffix(".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock, "w") as fh:
+    with open(lock, "w", encoding="utf-8") as fh:
         try:
             import fcntl
             fcntl.flock(fh, fcntl.LOCK_EX)

@@ -332,7 +332,7 @@ def _check_json(source: str) -> dict:
     for s in (source, "vd18"):
         f = INTERIM / f"{s}_ia_check.json"
         if f.exists():
-            c = json.loads(f.read_text())
+            c = json.loads(f.read_text(encoding="utf-8"))
             if c.get("n_pages", 0) >= MIN_PAGES:
                 return c
     return {}
@@ -452,7 +452,7 @@ def run_check(source: str) -> dict:
                                      if v["n"] >= MIN_ALIGN_PAGES and v["agree"] >= PASS_ALIGN)
     res["passed"] = bool(len(df) >= MIN_PAGES and res.get("sim_median", 0) >= PASS_SIM
                          and res.get("kw_same", 0) >= PASS_KW and "hits" in res["align_methods_ok"])
-    (INTERIM / f"{source}_ia_check.json").write_text(json.dumps(res, indent=1) + "\n")
+    (INTERIM / f"{source}_ia_check.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     allc = copies(source)
     lines = [f"# IA text vs MDZ text — {source} ({res['date']})", "",
              ("`resolver.ia_text --check` (D36): the Internet Archive's page text for the aligned books, compared "

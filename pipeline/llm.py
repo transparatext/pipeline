@@ -162,7 +162,7 @@ def call(model: str, system: str, user: str, schema: dict, *, temperature: float
             {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]}
     cached = CACHE / f"{key}.json"
     if cached.exists():
-        out = json.loads(cached.read_text())
+        out = json.loads(cached.read_text(encoding="utf-8"))
         out["cached"] = True
         return out
 
@@ -224,7 +224,7 @@ def call(model: str, system: str, user: str, schema: dict, *, temperature: float
         CACHE.mkdir(parents=True, exist_ok=True)
         # one tmp name per writer: two threads asking the same prompt must not share it
         tmp = cached.with_name(f"{cached.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-        tmp.write_text(json.dumps(out, ensure_ascii=False))
+        tmp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
         tmp.replace(cached)  # atomic: a crash never leaves a half-written cache file
         out["cached"] = False
         return out
@@ -333,7 +333,7 @@ class Run:
         with self.lock:
             self._record(result, items)
             self.out.flush()
-            (self.dir / "meta.json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False))
+            (self.dir / "meta.json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
     def _record(self, result: dict, items: list[dict]) -> None:
         u = result.get("usage", {})
@@ -352,7 +352,7 @@ class Run:
     def close(self, estimate_usd: float | str = "") -> None:
         self.out.close()
         self.meta["cost_usd"] = round(self.meta["cost_usd"], 6)
-        (self.dir / "meta.json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False))
+        (self.dir / "meta.json").write_text(json.dumps(self.meta, indent=2, ensure_ascii=False), encoding="utf-8")
         new = not COSTS.exists() or COSTS.stat().st_size == 0
         with COSTS.open("a", newline="", encoding="utf-8") as f:
             w = csv.writer(f, lineterminator="\n")

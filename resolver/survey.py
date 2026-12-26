@@ -84,7 +84,7 @@ def final_url(url: str) -> str:
     """Follow redirects (URN/PURL resolvers) once; cached."""
     path = CACHE / "redirects" / hashlib.sha256(url.encode()).hexdigest()[:24]
     if path.exists():
-        cached = path.read_text()
+        cached = path.read_text(encoding="utf-8")
         if net.CHALLENGE not in cached and "nbn-resolving.org" not in cached:   # a guard's challenge page (before
             # D40), the URN resolver's details page or the URN itself (a failed lookup, cached before 2026-12-06)
             return cached
@@ -98,7 +98,7 @@ def final_url(url: str) -> str:
             return final
     if r is not None and net.CHALLENGE not in final and "nbn-resolving.org" not in final:   # only real destinations
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(final)
+        path.write_text(final, encoding="utf-8")
     return final
 
 
@@ -112,11 +112,11 @@ def redirect_location(url: str) -> str:
     nowhere (404)."""
     path = CACHE / "redirects" / ("loc_" + hashlib.sha256(url.encode()).hexdigest()[:24])
     if path.exists():
-        return path.read_text()
+        return path.read_text(encoding="utf-8")
     r = net.fetch(url, follow=False)
     loc = r.headers.get("Location", "") if r is not None and 300 <= r.status_code < 400 else ""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(loc)
+    path.write_text(loc, encoding="utf-8")
     return loc
 
 

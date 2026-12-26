@@ -57,7 +57,7 @@ def sample(per_corpus: int) -> list[tuple[str, dict]]:
     skip = test_records()
     picks = []
     for c in CORPORA:
-        rows = [json.loads(line) for line in gzip.open(TEXTS / f"{c}_texts.jsonl.gz", "rt")]
+        rows = [json.loads(line) for line in gzip.open(TEXTS / f"{c}_texts.jsonl.gz", "rt", encoding="utf-8")]
         rows = [x for x in rows if "bsb" in x["manifest"] and x["record_id"] not in skip]
         rng.shuffle(rows)
         picks += [(c, x) for x in rows[:per_corpus]]

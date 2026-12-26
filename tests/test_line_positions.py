@@ -56,8 +56,8 @@ def test_set_pages():
 
 
 def test_route(tmp_path):
-    (tmp_path / "0001.ia").write_text("")
-    (tmp_path / "0002.head.txt").write_text("")
+    (tmp_path / "0001.ia").write_text("", encoding="utf-8")
+    (tmp_path / "0002.head.txt").write_text("", encoding="utf-8")
     mdz = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb10292792/manifest"
     assert lp.route("https://archive.org/details/abc", tmp_path, 0) == "ia_item"
     assert lp.route(mdz, tmp_path, 1) == "ia_mirror"
@@ -106,7 +106,7 @@ def test_do_book_keeps_only_matching_positions(tmp_path, monkeypatch):
     rows = lp.do_book(man, [(0, "mk", "r"), (1, "mk", "r"), (2, "mk", "r"), (3, "mk", "r")], {"ia_item"})
     st = {r["page"]: r["status"] for r in rows}
     assert st == {0: "saved", 1: "mismatch", 2: "empty", 3: "no_text"}
-    saved = json.loads((d / "0000.lines.json").read_text())
+    saved = json.loads((d / "0000.lines.json").read_text(encoding="utf-8"))
     assert saved["match"] == 1.0 and not (d / "0001.lines.json").exists()
     assert lp.do_book(man, [(0, "mk", "r")], {"ia_item"}) == []          # has positions: skipped
     assert lp.do_book(man, [(1, "mk", "r")], {"tesseract"}) == []        # route not asked for: no row
@@ -118,7 +118,7 @@ def test_ia_items_write_cache_saves_djvu_positions(tmp_path, monkeypatch):
     pages = ia_items.djvu_xml_pages(DJVU)
     ia_items.write_cache(man, pages, ocr_lines.djvu_pages(DJVU))
     d = tmp_path / ia_items.ocr_key(man)
-    assert json.loads((d / "0000.lines.json").read_text())["from"] == "ia"
+    assert json.loads((d / "0000.lines.json").read_text(encoding="utf-8"))["from"] == "ia"
     assert not (d / "0001.lines.json").exists() and (d / "0001.head.txt").exists()
 
 
@@ -151,9 +151,9 @@ def test_plan_work_keeps_only_books_on_the_runs_routes(tmp_path, monkeypatch):
     for m in (MDZ, other):
         (tmp_path / lp.ocr_key(m)).mkdir()
     d = tmp_path / lp.ocr_key(MDZ)
-    (d / "0001.lines.json").write_text("{}")
-    (d / "0002.head.txt").write_text("")                   # tesseract route
-    (tmp_path / lp.ocr_key(other) / "0000.head.txt").write_text("")
+    (d / "0001.lines.json").write_text("{}", encoding="utf-8")
+    (d / "0002.head.txt").write_text("", encoding="utf-8")                   # tesseract route
+    (tmp_path / lp.ocr_key(other) / "0000.head.txt").write_text("", encoding="utf-8")
     items = {MDZ: [(1, "vd18", "a"), (2, "vd18", "a"), (3, "vd18", "a"), (4, "vd18", "a")],
              other: [(0, "vd18", "b")]}
     plan, work = lp.plan_work(items, {(MDZ, 4)}, {"mdz"})

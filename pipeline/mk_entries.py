@@ -108,12 +108,12 @@ def check_inputs(out: Path, prompt_sha: str, windows_sha: str, force: bool) -> N
     stamp = out.with_suffix(".inputs.json")
     now = {"prompt_sha256": prompt_sha, "windows_sha256": windows_sha}
     if stamp.exists() and out.exists():
-        before = json.loads(stamp.read_text())
+        before = json.loads(stamp.read_text(encoding="utf-8"))
         changed = [k for k in now if before.get(k) != now[k]]
         if changed and not force:
             raise SystemExit(f"{', '.join(changed)} changed since {out.name} was started: results would mix. "
                              f"Bump the prompt version, rebuild nothing, or pass --force deliberately.")
-    stamp.write_text(json.dumps(now, indent=2))
+    stamp.write_text(json.dumps(now, indent=2), encoding="utf-8")
 
 
 def repair_tail(out: Path) -> None:
@@ -201,7 +201,7 @@ def main() -> None:
     if a.sample:
         windows = random.Random(SEED).sample(windows, a.sample)
     elif a.ids:
-        want = set(Path(a.ids).read_text().split())
+        want = set(Path(a.ids).read_text(encoding="utf-8").split())
         windows = [w for w in windows if w["window_id"] in want]
     out = out_path(a.model)
     system, _ = load_prompt(PROMPT, PROMPT_VERSION)

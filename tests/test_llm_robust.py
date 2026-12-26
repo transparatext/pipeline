@@ -83,4 +83,4 @@ def test_net_cache_writes_use_own_tmp_names(tmp_path):
     a = net._tmp(tmp_path / "x.json")
     assert a.name.startswith("x.json.") and a.name.endswith(".tmp")
     net.write_cached(tmp_path / "x.json", "hi")
-    assert (tmp_path / "x.json").read_text() == "hi" and not list(tmp_path.glob("*.tmp"))
+    assert (tmp_path / "x.json").read_text(encoding="utf-8") == "hi" and not list(tmp_path.glob("*.tmp"))

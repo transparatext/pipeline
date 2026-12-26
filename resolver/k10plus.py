@@ -258,7 +258,7 @@ def main() -> None:
     if a.sample:
         vd18 = vd18.sample(a.sample, random_state=SEED)
     elif a.record_ids:
-        vd18 = vd18[vd18.record_id.isin(set(Path(a.record_ids).read_text().split()))]
+        vd18 = vd18[vd18.record_id.isin(set(Path(a.record_ids).read_text(encoding="utf-8").split()))]
     else:
         vd18 = vd18.sample(frac=1, random_state=SEED)   # random order: a partial run is a random sample
 

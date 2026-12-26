@@ -143,7 +143,7 @@ def test_the_survey_pilot_stops_when_most_books_fail(tmp_path, monkeypatch):
     gate.total = 100
     for i in range(10):
         gate.add({"record_id": f"r{i}", "provider": "other", "status": "error: Busy" if i < 7 else "ok"})
-    assert gate.stop.is_set() and "FAIL" in (tmp_path / "pilot.md").read_text()
+    assert gate.stop.is_set() and "FAIL" in (tmp_path / "pilot.md").read_text(encoding="utf-8")
     ok = survey_all.Pilot(10, tmp_path / "b", False)
     for i in range(12):
         ok.add({"record_id": f"r{i}", "provider": "other", "status": "ok" if i % 2 else "no_manifest_rule"})

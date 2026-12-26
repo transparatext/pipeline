@@ -114,11 +114,11 @@ def test_fetch_book_unaligned_spends_one_mdz_page(tmp_path, monkeypatch):
 def test_check_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(ia_text, "INTERIM", tmp_path)
     assert not ia_text.check_passed("vd18")
-    (tmp_path / "vd18_ia_check.json").write_text(json.dumps({"n_pages": 500, "passed": True}))
+    (tmp_path / "vd18_ia_check.json").write_text(json.dumps({"n_pages": 500, "passed": True}), encoding="utf-8")
     assert ia_text.check_passed("vd18") and ia_text.check_passed("vd17")          # VD17 without its own check
-    (tmp_path / "vd17_ia_check.json").write_text(json.dumps({"n_pages": 500, "passed": False}))
+    (tmp_path / "vd17_ia_check.json").write_text(json.dumps({"n_pages": 500, "passed": False}), encoding="utf-8")
     assert not ia_text.check_passed("vd17")
-    (tmp_path / "vd17_ia_check.json").write_text(json.dumps({"n_pages": 10, "passed": False}))
+    (tmp_path / "vd17_ia_check.json").write_text(json.dumps({"n_pages": 10, "passed": False}), encoding="utf-8")
     assert ia_text.check_passed("vd17")                                            # too few pages: VD18 decides
 
 

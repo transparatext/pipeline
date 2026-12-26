@@ -8,8 +8,8 @@ from public.site import build
 def test_clean_site_passes(tmp_path):
     out = tmp_path / "dist"
     (out / "static").mkdir(parents=True)
-    (out / "static" / "land.svg").write_text("<svg/>")
-    (out / "index.html").write_text('<img src="https://api.digitale-sammlungen.de/iiif/x/full/800,/0/default.jpg">')
+    (out / "static" / "land.svg").write_text("<svg/>", encoding="utf-8")
+    (out / "index.html").write_text('<img src="https://api.digitale-sammlungen.de/iiif/x/full/800,/0/default.jpg">', encoding="utf-8")
     build.no_hosted_images(out)
 
 

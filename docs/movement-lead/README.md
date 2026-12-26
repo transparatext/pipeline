@@ -45,6 +45,8 @@ A research assistant can fill the sample sheets with you. They need no accounts,
 1. Make an empty folder called `Transparatext` in your home folder.
 2. Open your AI assistant in that folder. In Claude Code's desktop app, choose the folder when you start a session.
    In a terminal, `cd ~/Transparatext` and then `claude`.
+   Another assistant works too, if it reads `AGENTS.md` (OpenAI Codex does): open it in the same folder. On Windows,
+   keep the folder outside OneDrive; the brief has the other Windows steps.
 3. Paste this, with your movement's name:
 
    > Please read https://github.com/transparatext/pipeline/blob/main/docs/movement-lead/AI_BRIEF.md and set

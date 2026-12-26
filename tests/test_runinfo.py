@@ -42,7 +42,7 @@ def test_a_planned_run_explains_itself_and_is_marked_running_then_done(tracker):
     assert runinfo.load().set_index("id").at["vd17-redo", "status"] == "done"
     assert runinfo.plan().set_index("id").at["vd17-redo", "status"] == "waiting"   # the plan is never written by runs
     runinfo.render()
-    assert "vd17-redo" in runinfo.RUNS_MD.read_text()
+    assert "vd17-redo" in runinfo.RUNS_MD.read_text(encoding="utf-8")
 
 
 def test_quoted_arguments_match_and_other_runs_fall_back_to_the_docstring(tracker):
@@ -61,7 +61,7 @@ def test_a_failed_pilot_marks_the_run_stopped(tracker, tmp_path):
     assert not pilot.judge(checks, ["sample"], tmp_path / "run", 2, 20, False, log=lambda _: None)
     runinfo._finish()
     assert runinfo.load().set_index("id").at["vd17-redo", "status"] == "stopped"
-    assert "FAIL" in (tmp_path / "run" / "pilot.md").read_text()
+    assert "FAIL" in (tmp_path / "run" / "pilot.md").read_text(encoding="utf-8")
 
 
 def test_a_stopped_pilot_exits_non_zero_so_a_chain_stops(tracker, tmp_path, monkeypatch):
