@@ -1,5 +1,8 @@
-# reports/costs.csv only ever gains rows (laptop and cloud sessions both append):
-# merge by keeping both sides' lines instead of stopping on a conflict.
-reports/costs.csv merge=union
-# runs/status.csv: the runs' status log, appended on the laptop and in the cloud (D66)
-runs/status.csv merge=union
+# Code and docs keep LF line endings, also when edited on Windows.
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+.env.example text eol=lf

@@ -86,7 +86,7 @@ def main() -> None:
         for col, path in (("kind_a", x.a), ("kind_b", x.b)):
             ids = sorted(set(m[missing(m[col])].window))
             f = f"{x.reask}_{Path(path).stem}.txt"
-            Path(f).write_text("\n".join(ids) + "\n")
+            Path(f).write_text("\n".join(ids) + "\n", encoding="utf-8")
             print(f"{len(ids)} windows to re-ask for {Path(path).stem} -> {f}")
 
 

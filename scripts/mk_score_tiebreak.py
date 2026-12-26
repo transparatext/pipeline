@@ -49,5 +49,5 @@ for name in rules(m):
 t = m[m.basis == "tiebreak"]
 out += ["", f"Tie-breaker exact kind accuracy: {(t.gold == t.final_kind).mean():.0%} (n={len(t)}).",
         f"Range: {g.label_range_ok.value_counts().to_dict()}"]
-(ROOT / "reports/mk_tiebreak_score.md").write_text("\n".join(out) + "\n")
+(ROOT / "reports/mk_tiebreak_score.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 print("\n".join(out))

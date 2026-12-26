@@ -86,7 +86,7 @@ def main() -> None:
     run(PY + ["pipeline.mk_compare", str(ea), str(eb), "--reask", str(reask)], env, a.dry_run)
     for m, f in ((A, ea), (B, eb)):
         ids = Path(f"{reask}_{f.stem}.txt")
-        if a.dry_run or (ids.exists() and ids.read_text().split()):
+        if a.dry_run or (ids.exists() and ids.read_text(encoding="utf-8").split()):
             run(PY + ["pipeline.mk_entries", "--model", m, "--ids", str(ids), "--redo", "--budget", "0.5"],
                 env, a.dry_run)
 
@@ -98,7 +98,7 @@ def main() -> None:
     if not a.dry_run:
         c = pd.read_csv(cmp_out, dtype=str, usecols=["window", "decision"]).fillna("")
         ids = sorted(set(c[c.decision.isin(["REVIEW", "SKIPPED"])].window))
-        tb_ids.write_text("\n".join(ids) + "\n")
+        tb_ids.write_text("\n".join(ids) + "\n", encoding="utf-8")
         log(f"{len(ids)} windows for the tie-breaker")
     run(PY + ["pipeline.mk_entries", "--model", T, "--ids", str(tb_ids), "--budget", str(a.budget_t),
               "--workers", w], env, a.dry_run)

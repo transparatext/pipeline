@@ -52,11 +52,11 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.record_ids:
-        ids = set(Path(a.record_ids).read_text().split())
+        ids = set(Path(a.record_ids).read_text(encoding="utf-8").split())
         recs = pd.read_csv(ROOT / "data/interim/records_vd.csv", dtype=str, low_memory=False).fillna("")
         recs = recs[recs.record_id.isin(ids)]
     else:
-        recs = tpdp_records(set(Path(a.tpdp_ids).read_text().split()))
+        recs = tpdp_records(set(Path(a.tpdp_ids).read_text(encoding="utf-8").split()))
     rows = []
     for r in recs.itertuples():
         w = words(r.title)

@@ -15,6 +15,21 @@ steps) and, if it exists, the starting notes for this movement in [`docs/movemen
   pays for its own model calls with the lead's own OpenRouter key, so spending is the lead's call.
 - **Research assistants** may fill sample sheets. They get a sheet and links, never repository access.
 
+## Windows, and assistants other than Claude Code
+
+- **Any assistant that reads `AGENTS.md`** can do this work: OpenAI Codex reads `AGENTS.md` directly; Claude Code
+  reads `CLAUDE.md`, which points to it. The rules are the same.
+- **On Windows** (PowerShell):
+  - Install with `winget install --id Git.Git -e` and `winget install --id astral-sh.uv -e`, then open a new
+    terminal.
+  - Put `Transparatext` in the user folder (`C:\Users\<name>\Transparatext`), **not inside OneDrive**: syncing
+    locks files and fills the cloud with page images.
+  - Run `setx PYTHONUTF8 1` once (then a new terminal), so that Python reads and writes UTF-8 everywhere. The code
+    says `encoding="utf-8"` itself (a test checks), but other tools may not.
+  - The commands in the docs are written for macOS: leave out `caffeinate -i` at the start. Instead, set the laptop
+    not to sleep while plugged in (Settings → System → Power), or a long run stops when the screen goes off.
+  - `~` in `.env` works (the code expands it); forward slashes in paths work too.
+
 ## 1. Set up (first session)
 
 Check what is installed before installing anything, and ask the lead before each install.

@@ -155,10 +155,10 @@ def test_final_url_ignores_and_never_caches_a_challenge(tmp_path, monkeypatch):
     import hashlib
     path = tmp_path / "redirects" / hashlib.sha256(url.encode()).hexdigest()[:24]
     path.parent.mkdir(parents=True)
-    path.write_text(f"https://{JENA}/rep-pow-challenge?redirect_uri=%2freceive%2fx")     # left by a pre-D40 run
+    path.write_text(f"https://{JENA}/rep-pow-challenge?redirect_uri=%2freceive%2fx", encoding="utf-8")     # left by a pre-D40 run
     good = f"https://{JENA}/receive/obj?derivate=HisBest_derivate_1"
     monkeypatch.setattr(survey.net, "fetch", lambda u: Resp(good))
-    assert survey.final_url(url) == good and path.read_text() == good
+    assert survey.final_url(url) == good and path.read_text(encoding="utf-8") == good
 
 
 DFG = ("https://dfg-viewer.de/show/?tx_dlf[id]=https%3A%2F%2Fcollections.thulb.uni-jena.de%2Fservlets%2FMCRMETSServlet"

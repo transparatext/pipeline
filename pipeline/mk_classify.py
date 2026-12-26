@@ -94,7 +94,7 @@ def main() -> None:
     if a.sample:
         todo = stratified_sample(df, a.sample)
     elif a.ids:
-        ids = {int(x) for x in Path(a.ids).read_text().split()}
+        ids = {int(x) for x in Path(a.ids).read_text(encoding="utf-8").split()}
         todo = df[df.mk_id.isin(ids)]
     else:
         todo = df

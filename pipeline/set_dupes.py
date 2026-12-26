@@ -97,7 +97,7 @@ def load_shingles(sets: pd.DataFrame) -> dict[str, set[str]]:
         f = T / f"{c}_texts.jsonl.gz"
         if not f.exists():
             continue
-        with gzip.open(f, "rt") as fh:
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
             for line in fh:
                 d = json.loads(line)
                 if d["record_id"] not in keep:
@@ -337,7 +337,7 @@ def main() -> None:
     sets, P, G = build()
     P.to_csv(PAIRS, index=False, lineterminator="\n")
     G.to_csv(OUT, index=False, lineterminator="\n")
-    REPORT.write_text(report(sets, P, G))
+    REPORT.write_text(report(sets, P, G), encoding="utf-8")
     print(f"-> {OUT.relative_to(ROOT)} ({len(G):,} sets in {G.group.nunique() if len(G) else 0:,} groups), "
           f"{PAIRS.relative_to(ROOT)} ({len(P):,} pairs), {REPORT.relative_to(ROOT)}")
 

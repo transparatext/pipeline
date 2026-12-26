@@ -153,7 +153,7 @@ class State:
     def __init__(self, instance: str):
         self.dir = LIST_CACHE / instance
         self.path = self.dir / "state.json"
-        d = json.loads(self.path.read_text()) if self.path.exists() else {}
+        d = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         self.token, self.page = d.get("token", ""), d.get("page", 0)
         self.size, self.finished = d.get("size"), d.get("finished", False)
 
@@ -161,7 +161,7 @@ class State:
         self.dir.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"token": self.token, "page": self.page, "size": self.size,
-                                   "finished": self.finished}))
+                                   "finished": self.finished}), encoding="utf-8")
         tmp.replace(self.path)
 
     def page_file(self, n: int) -> Path:
